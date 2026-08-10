@@ -1012,6 +1012,11 @@ pub const O_EMPTYPATH: i32 = 1 << 26;
 /// Linux >= 2.6.16
 pub const AT_FDCWD: i32 = -100;
 
+/// Remove an empty directory with
+/// [`unlinkat`](crate::system_calls::unlinkat).
+/// Linux >= 2.6.16
+pub const AT_REMOVEDIR: i32 = 0x200;
+
 /// Seek relative to the start of a file.
 /// Linux >= 0.01
 pub const SEEK_SET: u32 = 0;

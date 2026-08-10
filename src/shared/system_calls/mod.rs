@@ -30,5 +30,6 @@ system_calls! {
     setsockopt,
     shutdown,
     socket,
+    unlinkat,
     write,
 }

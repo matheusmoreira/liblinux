@@ -94,9 +94,6 @@ pub mod definitions {
     /// System call number for `exit_group`.
     /// Linux >= 2.5.67
     pub const __NR_exit_group: usize = 231;
-    /// System call number for `openat`.
-    /// Linux >= 2.6.16
-    pub const __NR_openat: usize = 257;
     /// System call number for `epoll_ctl`.
     ///
     /// x86_64 keeps the original slot 214 as `epoll_ctl_old`.
@@ -104,6 +101,12 @@ pub mod definitions {
     ///
     /// Linux >= 2.5.74
     pub const __NR_epoll_ctl: usize = 233;
+    /// System call number for `openat`.
+    /// Linux >= 2.6.16
+    pub const __NR_openat: usize = 257;
+    /// System call number for `unlinkat`.
+    /// Linux >= 2.6.16
+    pub const __NR_unlinkat: usize = 263;
     /// System call number for `faccessat`.
     /// Linux >= 2.6.16
     pub const __NR_faccessat: usize = 269;
