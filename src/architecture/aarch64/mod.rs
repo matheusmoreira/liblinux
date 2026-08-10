@@ -104,6 +104,9 @@ pub mod definitions {
     /// System call number for `io_uring_enter`.
     /// Linux >= 5.1
     pub const __NR_io_uring_enter: usize = 426;
+    /// System call number for `io_uring_register`.
+    /// Linux >= 5.1
+    pub const __NR_io_uring_register: usize = 427;
     /// System call number for `faccessat2`.
     /// Linux >= 5.8
     pub const __NR_faccessat2: usize = 439;

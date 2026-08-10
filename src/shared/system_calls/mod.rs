@@ -18,6 +18,7 @@ system_calls! {
     exit_group,
     getsockopt,
     io_uring_enter,
+    io_uring_register,
     io_uring_setup,
     listen,
     munmap,

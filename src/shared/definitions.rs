@@ -1666,6 +1666,25 @@ pub const ETOOSMALL: u16 = 525;
 
 // Socket address structures.
 
+/// One native base-pointer and size_t-length vector description.
+///
+/// The mutable pointer represents both input and output buffers.
+/// The selected operation and descriptor interface determine
+/// which accesses occur.
+///
+/// Linux 1.3.16 introduced an earlier layout with int length.
+/// The kernel header changed that member to size_t in 2.1.11.
+/// These native LP64 layouts are present on x86_64 from 2.5.5
+/// and AArch64 from 3.7.
+#[repr(C)]
+pub struct iovec {
+    /// Base address of the byte range.
+    pub iov_base: *mut u8,
+
+    /// Length of the byte range.
+    pub iov_len: usize,
+}
+
 /// Size of [`sockaddr_un::sun_path`] in bytes.
 /// TODO: pin down Linux version
 pub const UNIX_PATH_MAX: usize = 108;
@@ -1950,8 +1969,8 @@ pub const IORING_FEAT_RW_ATTR: u32 = 1 << 16;
 /// Requests can opt out of I/O-wait accounting.
 /// Linux >= 6.15
 pub const IORING_FEAT_NO_IOWAIT: u32 = 1 << 17;
-/// With `IORING_RSRC_UPDATE_EXTENDED`, `IORING_REGISTER_BUFFERS_UPDATE`
-/// accepts an array of typed `io_uring_regbuf_desc` structures.
+/// With [`IORING_RSRC_UPDATE_EXTENDED`], [`IORING_REGISTER_BUFFERS_UPDATE`]
+/// accepts an array of typed [`io_uring_regbuf_desc`] structures.
 /// Linux >= 7.4
 pub const IORING_FEAT_REGBUF_TYPES: u32 = 1 << 18;
 
@@ -2425,3 +2444,1249 @@ pub const IORING_OP_URING_CMD128: u8 = 64;
 /// This value (65) dates to Linux 6.19; the symbol existed earlier with
 /// smaller values. Probe the running kernel for supported operations.
 pub const IORING_OP_LAST: u8 = 65;
+
+// io_uring registration operations
+
+/// Register fixed buffers.
+/// Linux >= 5.1
+pub const IORING_REGISTER_BUFFERS: u32 = 0;
+/// Remove fixed-buffer registration.
+/// Linux >= 5.1
+pub const IORING_UNREGISTER_BUFFERS: u32 = 1;
+/// Register fixed files.
+/// Linux >= 5.1
+pub const IORING_REGISTER_FILES: u32 = 2;
+/// Remove fixed-file registration.
+/// Linux >= 5.1
+pub const IORING_UNREGISTER_FILES: u32 = 3;
+/// Register an event file descriptor for completion notifications.
+/// Linux >= 5.2
+pub const IORING_REGISTER_EVENTFD: u32 = 4;
+/// Remove completion event-file-descriptor registration.
+/// Linux >= 5.2
+pub const IORING_UNREGISTER_EVENTFD: u32 = 5;
+/// Update registered fixed-file slots.
+/// Linux >= 5.5
+pub const IORING_REGISTER_FILES_UPDATE: u32 = 6;
+/// Register asynchronous event-file-descriptor notifications.
+/// Linux >= 5.6
+pub const IORING_REGISTER_EVENTFD_ASYNC: u32 = 7;
+/// Query the submission operations implemented by the running kernel.
+/// Linux >= 5.6
+pub const IORING_REGISTER_PROBE: u32 = 8;
+/// Register the caller's credentials as a personality.
+/// Linux >= 5.6
+pub const IORING_REGISTER_PERSONALITY: u32 = 9;
+/// Remove a registered personality.
+/// Linux >= 5.6
+pub const IORING_UNREGISTER_PERSONALITY: u32 = 10;
+/// Restrict operations on a disabled ring or for the calling task.
+/// Linux >= 5.10
+pub const IORING_REGISTER_RESTRICTIONS: u32 = 11;
+/// Enable a ring created disabled.
+/// Linux >= 5.10
+pub const IORING_REGISTER_ENABLE_RINGS: u32 = 12;
+/// Register fixed files with tags or sparse slots.
+/// Linux >= 5.13
+pub const IORING_REGISTER_FILES2: u32 = 13;
+/// Update registered fixed files and their tags.
+/// Linux >= 5.13
+pub const IORING_REGISTER_FILES_UPDATE2: u32 = 14;
+/// Register fixed buffers with tags or sparse slots.
+/// Linux >= 5.13
+pub const IORING_REGISTER_BUFFERS2: u32 = 15;
+/// Update registered fixed buffers and their tags.
+/// Linux >= 5.13
+pub const IORING_REGISTER_BUFFERS_UPDATE: u32 = 16;
+/// Set io-wq worker CPU affinity.
+/// Linux >= 5.14
+pub const IORING_REGISTER_IOWQ_AFF: u32 = 17;
+/// Clear io-wq worker CPU affinity.
+/// Linux >= 5.14
+pub const IORING_UNREGISTER_IOWQ_AFF: u32 = 18;
+/// Set or query io-wq worker limits.
+/// Linux >= 5.15
+pub const IORING_REGISTER_IOWQ_MAX_WORKERS: u32 = 19;
+/// Install ring handles in the calling task's private registered-ring table.
+/// Linux >= 5.18
+pub const IORING_REGISTER_RING_FDS: u32 = 20;
+/// Remove registered io_uring descriptors.
+/// Linux >= 5.18
+pub const IORING_UNREGISTER_RING_FDS: u32 = 21;
+/// Register a provided-buffer ring.
+/// Linux >= 5.19
+pub const IORING_REGISTER_PBUF_RING: u32 = 22;
+/// Remove a provided-buffer ring.
+/// Linux >= 5.19
+pub const IORING_UNREGISTER_PBUF_RING: u32 = 23;
+/// Cancel matching requests synchronously.
+/// Linux >= 6.0
+pub const IORING_REGISTER_SYNC_CANCEL: u32 = 24;
+/// Reserve a fixed-file allocation range.
+/// Linux >= 6.0
+pub const IORING_REGISTER_FILE_ALLOC_RANGE: u32 = 25;
+/// Read the state of a provided-buffer group.
+/// Linux >= 6.8
+pub const IORING_REGISTER_PBUF_STATUS: u32 = 26;
+/// Configure network busy polling.
+/// Linux >= 6.9
+pub const IORING_REGISTER_NAPI: u32 = 27;
+/// Remove network busy-poll configuration.
+/// Linux >= 6.9
+pub const IORING_UNREGISTER_NAPI: u32 = 28;
+/// Select the clock used by the ring.
+/// Linux >= 6.12
+pub const IORING_REGISTER_CLOCK: u32 = 29;
+/// Clone registered buffers from another ring.
+/// Linux >= 6.12
+pub const IORING_REGISTER_CLONE_BUFFERS: u32 = 30;
+/// Send a message-ring request without a local ring descriptor.
+/// Linux >= 6.13
+pub const IORING_REGISTER_SEND_MSG_RING: u32 = 31;
+/// Register or import a zero-copy receive queue.
+/// Linux >= 6.15
+pub const IORING_REGISTER_ZCRX_IFQ: u32 = 32;
+/// Resize the submission and completion rings.
+/// Linux >= 6.13
+pub const IORING_REGISTER_RESIZE_RINGS: u32 = 33;
+/// Register one parameter region backed by caller or kernel memory.
+/// Linux >= 6.13
+pub const IORING_REGISTER_MEM_REGION: u32 = 34;
+/// Query io_uring capabilities.
+/// Linux >= 6.18
+pub const IORING_REGISTER_QUERY: u32 = 35;
+/// Configure the zero-copy receive interface.
+/// Linux >= 6.19
+pub const IORING_REGISTER_ZCRX_CTRL: u32 = 36;
+/// Register an io_uring BPF filter.
+/// Linux >= 7.0
+pub const IORING_REGISTER_BPF_FILTER: u32 = 37;
+/// Exclusive upper bound for registration codes in this header snapshot.
+/// The symbol existed earlier with smaller values. Use [`IORING_REGISTER_QUERY`]
+/// to find out how many operations the running kernel knows.
+/// Linux >= 7.0 for this value.
+pub const IORING_REGISTER_LAST: u32 = 38;
+
+/// Interpret the ring selector as a registered-ring index.
+/// Linux >= 6.3
+pub const IORING_REGISTER_USE_REGISTERED_RING: u32 = 1 << 31;
+
+/// Index of the limit for bounded workers in [`IORING_REGISTER_IOWQ_MAX_WORKERS`].
+/// Linux >= 5.15
+pub const IO_WQ_BOUND: usize = 0;
+/// Index of the limit for unbounded workers in [`IORING_REGISTER_IOWQ_MAX_WORKERS`].
+/// Linux >= 5.15
+pub const IO_WQ_UNBOUND: usize = 1;
+
+/// Create a sparse registered-resource table.
+/// Linux >= 5.19
+pub const IORING_RSRC_REGISTER_SPARSE: u32 = 1 << 0;
+/// Update buffers using an array of [`io_uring_regbuf_desc`] entries.
+/// Linux >= 7.4
+pub const IORING_RSRC_UPDATE_EXTENDED: u32 = 1 << 1;
+/// Clear the registered buffer slot.
+/// Linux >= 7.4
+pub const IO_REGBUF_TYPE_EMPTY: u32 = 0;
+/// Register a range of user memory.
+/// Linux >= 7.4
+pub const IO_REGBUF_TYPE_UADDR: u32 = 1;
+/// Register a DMA buffer for use with a target file.
+/// Linux >= 7.4
+pub const IO_REGBUF_TYPE_DMABUF: u32 = 2;
+/// Exclusive upper bound for registered buffer types.
+/// Linux >= 7.4
+pub const __IO_REGBUF_TYPE_MAX: u32 = 3;
+
+/// Interpret [`io_uring_clone_buffers::src_fd`] as a registered-ring index.
+/// Linux >= 6.12
+pub const IORING_REGISTER_SRC_REGISTERED: u32 = 1 << 0;
+/// Replace destination buffers while cloning registrations.
+/// Linux >= 6.13
+pub const IORING_REGISTER_DST_REPLACE: u32 = 1 << 1;
+/// Ask Linux to allocate memory for a provided-buffer ring.
+/// Linux >= 6.4
+pub const IOU_PBUF_RING_MMAP: u16 = 1;
+/// Permit incremental consumption from a provided-buffer ring.
+/// Linux >= 6.12
+pub const IOU_PBUF_RING_INC: u16 = 2;
+/// Linux implements the probed operation. A ring can still disallow it.
+/// Linux >= 5.6
+pub const IO_URING_OP_SUPPORTED: u16 = 1 << 0;
+/// Leave one registered-file slot unchanged during an update.
+/// Linux >= 5.12
+pub const IORING_REGISTER_FILES_SKIP: i32 = -2;
+/// Ask Linux to allocate a free direct-file slot.
+/// Linux >= 5.19
+pub const IORING_FILE_INDEX_ALLOC: u32 = u32::MAX;
+
+/// Send a completion with the data in the SQE's `off` and `len` fields.
+/// Linux >= 6.0
+pub const IORING_MSG_DATA: u64 = 0;
+/// Transfer a registered file between rings via a submitted SQE.
+/// Linux >= 6.0
+pub const IORING_MSG_SEND_FD: u64 = 1;
+/// Suppress the target completion for [`IORING_MSG_SEND_FD`].
+/// Linux >= 6.0
+pub const IORING_MSG_RING_CQE_SKIP: u32 = 1 << 0;
+/// Pass the bits of [`io_uring_sqe::splice_fd_in`] as completion flags.
+/// Linux >= 6.3
+pub const IORING_MSG_RING_FLAGS_PASS: u32 = 1 << 1;
+
+/// Restriction permits one `io_uring_register` operation.
+/// Linux >= 5.10
+pub const IORING_RESTRICTION_REGISTER_OP: u16 = 0;
+/// Restriction permits one submission operation.
+/// Linux >= 5.10
+pub const IORING_RESTRICTION_SQE_OP: u16 = 1;
+/// Restriction permits selected submission flags.
+/// Linux >= 5.10
+pub const IORING_RESTRICTION_SQE_FLAGS_ALLOWED: u16 = 2;
+/// Restriction requires selected submission flags.
+/// Linux >= 5.10
+pub const IORING_RESTRICTION_SQE_FLAGS_REQUIRED: u16 = 3;
+/// One past the highest restriction operation.
+/// Linux >= 5.10
+pub const IORING_RESTRICTION_LAST: u16 = 4;
+
+/// Region memory is supplied by the caller.
+/// Linux >= 6.13
+pub const IORING_MEM_REGION_TYPE_USER: u32 = 1;
+/// Expose a registered region as fixed wait arguments.
+/// Linux >= 6.13
+pub const IORING_MEM_REGION_REG_WAIT_ARG: u64 = 1;
+
+/// Deprecated fixed-file update argument.
+/// `fds` encodes a pointer to an array of
+/// signed file descriptors.
+/// Linux >= 5.5
+#[repr(C, align(8))]
+pub struct io_uring_files_update {
+    /// First fixed-file slot to update.
+    pub offset: u32,
+
+    /// Reserved and required to be zero.
+    pub resv: u32,
+
+    /// Encoded pointer to the descriptor array.
+    pub fds: u64,
+}
+
+/// Description of a memory region for parameters or a receive refill queue.
+/// [`IORING_MEM_REGION_TYPE_USER`] selects caller memory.
+/// Otherwise Linux allocates the pages and returns a mapping offset.
+/// Linux >= 6.13
+#[repr(C)]
+pub struct io_uring_region_desc {
+    /// Start of the region in caller memory.
+    pub user_addr: u64,
+
+    /// Length of the region in bytes.
+    pub size: u64,
+
+    /// Open region flag namespace.
+    pub flags: u32,
+
+    /// Reserved identifier. Set it to zero on input.
+    pub id: u32,
+
+    /// Zero on input. Linux returns the mapping offset for kernel memory here.
+    pub mmap_offset: u64,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u64; 4],
+}
+
+/// Register one io_uring parameter region with [`IORING_REGISTER_MEM_REGION`].
+/// A second registration on the same ring fails with [`-EBUSY`](crate::Errno::EBUSY).
+/// Linux >= 6.13
+#[repr(C)]
+pub struct io_uring_mem_region_reg {
+    /// Encoded address of one readable and writable [`io_uring_region_desc`].
+    pub region_uptr: u64,
+
+    /// Zero or [`IORING_MEM_REGION_REG_WAIT_ARG`].
+    pub flags: u64,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u64; 2],
+}
+
+/// Register fixed files or buffers, optionally with resource tags.
+/// Linux >= 5.13
+#[repr(C, align(8))]
+pub struct io_uring_rsrc_register {
+    /// Number of resources.
+    pub nr: u32,
+
+    /// Zero or [`IORING_RSRC_REGISTER_SPARSE`].
+    /// Reserved and zero in earlier kernels.
+    ///
+    /// Linux >= 5.19
+    pub flags: u32,
+
+    /// Reserved and required to be zero.
+    pub resv2: u64,
+
+    /// Encoded address of `nr` signed descriptors
+    /// or [`iovec`] entries. Set to zero for a
+    /// sparse table.
+    pub data: u64,
+
+    /// Encoded pointer to optional 64-bit tags.
+    pub tags: u64,
+}
+
+/// Update registered resources.
+/// Linux >= 5.12
+#[repr(C, align(8))]
+pub struct io_uring_rsrc_update {
+    /// First slot to update. For ring registration,
+    /// supply a specific slot or `u32::MAX` and Linux
+    /// writes back the assigned slot. Ring unregistration
+    /// uses the slot to remove.
+    pub offset: u32,
+
+    /// Reserved and required to be zero.
+    pub resv: u32,
+
+    /// Encoded pointer to replacement resources for resource updates.
+    /// Ring registration takes an ordinary ring descriptor value here.
+    /// Ring unregistration requires zero.
+    pub data: u64,
+}
+
+/// Update registered resources and their tags.
+/// Linux >= 5.13
+#[repr(C, align(8))]
+pub struct io_uring_rsrc_update2 {
+    /// First resource slot to update.
+    pub offset: u32,
+
+    /// Buffer updates accept [`IORING_RSRC_UPDATE_EXTENDED`].
+    /// File updates require zero.
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 7.4
+    pub flags: u32,
+
+    /// Encoded address of `nr` signed descriptors for file updates.
+    /// For buffer updates, supply [`iovec`] entries or, with
+    /// [`IORING_RSRC_UPDATE_EXTENDED`], [`io_uring_regbuf_desc`] entries.
+    pub data: u64,
+
+    /// Encoded address of `nr` 64-bit tags, or zero to omit tags.
+    pub tags: u64,
+
+    /// Number of resource slots to update.
+    pub nr: u32,
+
+    /// Reserved and required to be zero.
+    pub resv2: u32,
+}
+
+/// One buffer slot for [`IORING_REGISTER_BUFFERS_UPDATE`]
+/// with [`IORING_RSRC_UPDATE_EXTENDED`]. Zero the fields
+/// unused by the selected type.
+/// Linux >= 7.4
+#[repr(C)]
+pub struct io_uring_regbuf_desc {
+    /// [`IO_REGBUF_TYPE_EMPTY`], [`IO_REGBUF_TYPE_UADDR`] or [`IO_REGBUF_TYPE_DMABUF`].
+    pub r#type: u32,
+
+    /// Linux currently requires zero.
+    pub flags: u32,
+
+    /// Length of the user memory range in bytes.
+    pub size: u64,
+
+    /// Starting address of the user memory range.
+    pub uaddr: u64,
+
+    /// DMA buffer file descriptor.
+    pub dmabuf_fd: i32,
+
+    /// Descriptor of the file that will use the DMA buffer.
+    pub target_fd: i32,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u64; 6],
+}
+
+/// Support information for one io_uring submission operation.
+/// Linux >= 5.6
+#[repr(C)]
+pub struct io_uring_probe_op {
+    /// Submission operation number.
+    pub op: u8,
+
+    /// Reserved and required to be zero.
+    pub resv: u8,
+
+    /// Open `IO_URING_OP_*` support flags.
+    pub flags: u16,
+
+    /// Reserved and required to be zero.
+    pub resv2: u32,
+}
+
+/// Fixed header of an io_uring operation probe.
+///
+/// The variable-length [`io_uring_probe_op`] array
+/// immediately follows this header in the caller-provided
+/// allocation. Zero both the header and the entries before
+/// [`IORING_REGISTER_PROBE`].
+///
+/// Linux >= 5.6
+#[repr(C)]
+pub struct io_uring_probe {
+    /// Highest operation number Linux knows.
+    pub last_op: u8,
+
+    /// Number of operation records Linux returned.
+    pub ops_len: u8,
+
+    /// Reserved and required to be zero.
+    pub resv: u16,
+
+    /// Reserved and required to be zero.
+    pub resv2: [u32; 3],
+}
+
+/// One ring or task restriction for [`IORING_REGISTER_RESTRICTIONS`].
+/// Linux >= 5.10
+#[repr(C)]
+pub struct io_uring_restriction {
+    /// Open `IORING_RESTRICTION_*` operation.
+    pub opcode: u16,
+
+    /// Register operation, SQE operation, or SQE flags selected by `opcode`.
+    pub argument: u8,
+
+    /// Reserved. Initialize to zero. Linux currently ignores this field.
+    pub resv: u8,
+
+    /// Reserved. Initialize to zero. Linux currently ignores this field.
+    pub resv2: [u32; 3],
+}
+
+/// Header for [`IORING_REGISTER_RESTRICTIONS`] with `ring` set to `u32::MAX`.
+/// The [`io_uring_restriction`] array immediately follows this header.
+/// Linux >= 7.0
+#[repr(C)]
+pub struct io_uring_task_restriction {
+    /// Linux currently requires zero.
+    pub flags: u16,
+
+    /// Number of entries in the trailing array.
+    pub nr_res: u16,
+
+    /// Reserved and required to be zero.
+    pub resv: [u32; 3],
+}
+
+/// Clock selection for an io_uring instance.
+/// Linux >= 6.12
+#[repr(C)]
+pub struct io_uring_clock_register {
+    /// [`CLOCK_MONOTONIC`] or [`CLOCK_BOOTTIME`].
+    pub clockid: u32,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u32; 3],
+}
+
+/// Clone registered buffers from another io_uring instance.
+/// Linux >= 6.12
+#[repr(C)]
+pub struct io_uring_clone_buffers {
+    /// Source ring descriptor or registered-ring index.
+    pub src_fd: u32,
+
+    /// A combination of [`IORING_REGISTER_SRC_REGISTERED`]
+    /// and [`IORING_REGISTER_DST_REPLACE`].
+    pub flags: u32,
+
+    /// First source buffer slot.
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 6.13
+    pub src_off: u32,
+
+    /// First destination buffer slot.
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 6.13
+    pub dst_off: u32,
+
+    /// Number of buffer slots to clone. Zero selects the entire source
+    /// table and requires both offsets to be zero.
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 6.13
+    pub nr: u32,
+
+    /// Reserved and required to be zero.
+    pub pad: [u32; 3],
+}
+
+/// One provided-buffer descriptor.
+/// Linux >= 5.19
+#[repr(C)]
+pub struct io_uring_buf {
+    /// Encoded buffer address.
+    pub addr: u64,
+
+    /// Buffer length in bytes.
+    pub len: u32,
+
+    /// Buffer identifier within its group.
+    pub bid: u16,
+
+    /// Reserved. Initialize to zero except in slot zero,
+    /// where this field is the live [`io_uring_buf_ring::tail`].
+    pub resv: u16,
+}
+
+/// Fixed header overlaid on a provided-buffer ring.
+///
+/// The first [`io_uring_buf`] begins at the same address as this header. Its
+/// reserved field overlaps `tail`. Writing the whole entry would also
+/// overwrite the tail. See [Provided buffers](crate::system_calls::io_uring_register#provided-buffers).
+///
+/// Linux >= 5.19
+#[repr(C)]
+pub struct io_uring_buf_ring {
+    /// Overlaps slot zero's buffer address.
+    pub resv1: u64,
+
+    /// Overlaps slot zero's buffer length.
+    pub resv2: u32,
+
+    /// Overlaps slot zero's buffer identifier.
+    pub resv3: u16,
+
+    /// Publish initialized entries with a release store to the tail.
+    pub tail: u16,
+}
+
+/// Register or unregister one provided-buffer ring.
+/// Linux >= 5.19
+#[repr(C)]
+pub struct io_uring_buf_reg {
+    /// Encoded address of caller-provided ring memory.
+    pub ring_addr: u64,
+
+    /// Number of entries in the provided-buffer ring.
+    pub ring_entries: u32,
+
+    /// Buffer group identifier.
+    pub bgid: u16,
+
+    /// [`IOU_PBUF_RING_MMAP`] and [`IOU_PBUF_RING_INC`]
+    /// when registering. Set to zero when unregistering.
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 6.4
+    pub flags: u16,
+
+    /// Minimum bytes remaining in an incremental buffer to keep using it.
+    /// When registering, a nonzero value requires [`IOU_PBUF_RING_INC`].
+    /// Linux ignores this field when unregistering.
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 7.1
+    pub min_left: u32,
+
+    /// Reserved and required to be zero.
+    pub resv: [u32; 5],
+}
+
+/// Returned status for one provided-buffer group.
+/// Linux >= 6.8
+#[repr(C)]
+pub struct io_uring_buf_status {
+    /// Buffer group identifier supplied by the caller.
+    pub buf_group: u32,
+
+    /// Current buffer-ring head returned by Linux.
+    pub head: u32,
+
+    /// Reserved and required to be zero.
+    pub resv: [u32; 8],
+}
+
+/// Configure busy polling and select the NAPI tracking strategy.
+/// Linux >= 6.13
+pub const IO_URING_NAPI_REGISTER_OP: u8 = 0;
+/// Add a NAPI identifier to the static set.
+/// Linux >= 6.13
+pub const IO_URING_NAPI_STATIC_ADD_ID: u8 = 1;
+/// Remove a NAPI identifier from the static set.
+/// Linux >= 6.13
+pub const IO_URING_NAPI_STATIC_DEL_ID: u8 = 2;
+
+/// Discover NAPI identifiers from the sockets used by the ring.
+/// Linux >= 6.13
+pub const IO_URING_NAPI_TRACKING_DYNAMIC: u32 = 0;
+/// Busy poll the NAPI identifiers supplied by the caller.
+/// Linux >= 6.13
+pub const IO_URING_NAPI_TRACKING_STATIC: u32 = 1;
+/// Returned when NAPI tracking is inactive.
+/// Linux >= 6.13
+pub const IO_URING_NAPI_TRACKING_INACTIVE: u32 = 255;
+
+/// Network busy-poll registration settings.
+/// Linux >= 6.9. The current layout dates to Linux 6.13.
+#[repr(C)]
+pub struct io_uring_napi {
+    /// Busy-poll duration in microseconds.
+    pub busy_poll_to: u32,
+
+    /// Whether to prefer busy polling.
+    pub prefer_busy_poll: u8,
+
+    /// [`IO_URING_NAPI_REGISTER_OP`], [`IO_URING_NAPI_STATIC_ADD_ID`]
+    /// or [`IO_URING_NAPI_STATIC_DEL_ID`].
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 6.13
+    pub opcode: u8,
+
+    /// Reserved and required to be zero. Linux 6.13 reduced this
+    /// padding from three bytes to two to make room for `opcode`.
+    pub pad: [u8; 2],
+
+    /// Tracking strategy or NAPI ID selected by `opcode`.
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 6.13
+    pub op_param: u32,
+
+    /// Reserved and required to be zero. Linux 6.13 replaced the
+    /// original 64-bit field with `op_param` and this 32-bit field.
+    pub resv: u32,
+}
+
+/// Cancel all matching requests.
+/// Linux >= 5.19
+pub const IORING_ASYNC_CANCEL_ALL: u32 = 1 << 0;
+/// Match requests by file.
+/// Linux >= 5.19
+pub const IORING_ASYNC_CANCEL_FD: u32 = 1 << 1;
+/// Match any request.
+/// Linux >= 5.19
+pub const IORING_ASYNC_CANCEL_ANY: u32 = 1 << 2;
+/// Interpret the descriptor for [`IORING_ASYNC_CANCEL_FD`] as a fixed-file index.
+/// Linux >= 6.0
+pub const IORING_ASYNC_CANCEL_FD_FIXED: u32 = 1 << 3;
+/// Match the request's user data, including when using another key.
+/// Linux >= 6.6
+pub const IORING_ASYNC_CANCEL_USERDATA: u32 = 1 << 4;
+/// Match requests by submission opcode.
+/// Linux >= 6.6
+pub const IORING_ASYNC_CANCEL_OP: u32 = 1 << 5;
+
+/// Synchronous cancellation request.
+/// Linux >= 6.0
+#[repr(C)]
+pub struct io_uring_sync_cancel_reg {
+    /// Value to match against the request's user data.
+    pub addr: u64,
+
+    /// File descriptor or registered descriptor index.
+    pub fd: i32,
+
+    /// A bitmask of `IORING_ASYNC_CANCEL_*` flags.
+    pub flags: u32,
+
+    /// Relative timeout. Set both fields to −1 to wait indefinitely.
+    pub timeout: __kernel_timespec,
+
+    /// Submission operation to match with [`IORING_ASYNC_CANCEL_OP`].
+    /// Reserved and zero in earlier kernels.
+    /// Linux >= 6.6
+    pub opcode: u8,
+
+    /// Reserved and required to be zero.
+    pub pad: [u8; 7],
+
+    /// Reserved and required to be zero.
+    pub pad2: [u64; 3],
+}
+
+/// Fixed-file slots available for direct allocation.
+/// Linux >= 6.0
+#[repr(C)]
+pub struct io_uring_file_index_range {
+    /// First fixed-file slot.
+    pub off: u32,
+
+    /// Number of slots in the half-open range.
+    pub len: u32,
+
+    /// Reserved and required to be zero.
+    pub resv: u64,
+}
+
+// io_uring queries
+
+/// Query the opcode counts and supported flags in [`io_uring_query_opcode`].
+/// Linux >= 6.18
+pub const IO_URING_QUERY_OPCODES: u32 = 0;
+/// Query zero-copy receive capabilities in [`io_uring_query_zcrx`].
+/// Linux >= 6.19
+pub const IO_URING_QUERY_ZCRX: u32 = 1;
+/// Query queue header requirements in [`io_uring_query_scq`].
+/// Linux >= 6.19
+pub const IO_URING_QUERY_SCQ: u32 = 2;
+/// Query receive event capabilities in [`io_uring_query_zcrx_event`].
+/// Linux >= 7.2
+pub const IO_URING_QUERY_ZCRX_EVENT: u32 = 3;
+/// Exclusive upper bound for query operations in this header.
+/// Linux >= 7.2 for this value.
+pub const __IO_URING_QUERY_MAX: u32 = 4;
+
+/// One entry in the linked list supplied to [`IORING_REGISTER_QUERY`].
+/// Check `result` in every entry even when the system call succeeds.
+/// Linux >= 6.18
+#[repr(C)]
+pub struct io_uring_query_hdr {
+    /// Encoded address of the next header, or zero for the last entry.
+    pub next_entry: u64,
+
+    /// Encoded address of the readable and writable query payload.
+    pub query_data: u64,
+
+    /// An `IO_URING_QUERY_*` operation.
+    pub query_op: u32,
+
+    /// Payload capacity in bytes on input. Linux writes back the number of
+    /// result bytes that fit.
+    pub size: u32,
+
+    /// Initialize to zero. Linux writes zero or a negative error number.
+    pub result: i32,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u32; 3],
+}
+
+/// Opcode counts and flag masks returned by [`IO_URING_QUERY_OPCODES`].
+/// Linux >= 6.18
+#[repr(C)]
+pub struct io_uring_query_opcode {
+    /// Number of submission opcodes known to Linux.
+    pub nr_request_opcodes: u32,
+
+    /// Number of registration opcodes known to Linux.
+    pub nr_register_opcodes: u32,
+
+    /// Supported `IORING_FEAT_*` bits.
+    pub feature_flags: u64,
+
+    /// Supported `IORING_SETUP_*` bits.
+    pub ring_setup_flags: u64,
+
+    /// Supported `IORING_ENTER_*` bits.
+    pub enter_flags: u64,
+
+    /// Supported `IOSQE_*` bits.
+    pub sqe_flags: u64,
+
+    /// Number of query operations known to Linux.
+    pub nr_query_opcodes: u32,
+
+    /// Padding. Linux returns zero.
+    pub __pad: u32,
+}
+
+/// Zero-copy receive capabilities returned by [`IO_URING_QUERY_ZCRX`].
+/// Linux >= 6.19
+#[repr(C)]
+pub struct io_uring_query_zcrx {
+    /// Supported `ZCRX_REG_*` bits.
+    pub register_flags: u64,
+
+    /// Supported `IORING_ZCRX_AREA_*` bits.
+    pub area_flags: u64,
+
+    /// Number of receive queue control operations.
+    pub nr_ctrl_opcodes: u32,
+
+    /// Supported `ZCRX_FEATURE_*` bits.
+    /// Linux >= 7.0. Reserved in 6.19.
+    pub features: u32,
+
+    /// Refill queue header size in bytes.
+    pub rq_hdr_size: u32,
+
+    /// Required header alignment in bytes.
+    pub rq_hdr_alignment: u32,
+
+    /// Reserved. Linux returns zero.
+    pub __resv2: u64,
+}
+
+/// Requirements for the combined submission and completion queue header.
+/// Linux >= 6.19
+#[repr(C)]
+pub struct io_uring_query_scq {
+    /// Header size in bytes.
+    pub hdr_size: u64,
+
+    /// Required alignment in bytes.
+    pub hdr_alignment: u64,
+}
+
+/// Receive event capabilities returned by [`IO_URING_QUERY_ZCRX_EVENT`].
+/// Linux >= 7.2
+#[repr(C)]
+pub struct io_uring_query_zcrx_event {
+    /// Bitmask of supported receive event types.
+    pub event_flags: u32,
+
+    /// Size of [`zcrx_stats`] in bytes.
+    pub stats_size: u32,
+
+    /// Required alignment of [`zcrx_event_desc::stats_offset`] in bytes.
+    pub stats_off_alignment: u32,
+
+    /// Reserved. Linux returns zero.
+    pub __resv1: u32,
+
+    /// Reserved. Linux returns zero.
+    pub __resv2: [u64; 4],
+}
+
+// Zero-copy receive
+
+/// Position of the area identifier in a receive buffer offset.
+/// Linux >= 6.15
+pub const IORING_ZCRX_AREA_SHIFT: u32 = 48;
+/// Bits of a receive buffer offset occupied by the area identifier.
+/// Linux >= 6.15
+pub const IORING_ZCRX_AREA_MASK: u64 = u64::MAX << IORING_ZCRX_AREA_SHIFT;
+/// Use a DMA buffer for the receive area.
+/// Linux >= 6.16
+pub const IORING_ZCRX_AREA_DMABUF: u32 = 1;
+
+/// One entry in the zero-copy receive refill queue.
+/// Linux >= 6.15
+#[repr(C)]
+pub struct io_uring_zcrx_rqe {
+    /// Offset from the receive completion, including its area token.
+    pub off: u64,
+
+    /// Buffer length in bytes. Linux currently uses the offset to locate the buffer.
+    pub len: u32,
+
+    /// Padding. Set to zero.
+    pub __pad: u32,
+}
+
+/// Additional data following a zero-copy receive completion.
+/// Linux >= 6.15
+#[repr(C)]
+pub struct io_uring_zcrx_cqe {
+    /// Byte offset in the receive area combined with its area token.
+    pub off: u64,
+
+    /// Padding.
+    pub __pad: u64,
+}
+
+/// Byte offsets from the start of the receive refill queue region.
+/// Linux >= 6.15
+#[repr(C)]
+pub struct io_uring_zcrx_offsets {
+    /// Head published by Linux.
+    pub head: u32,
+
+    /// Tail published by the caller.
+    pub tail: u32,
+
+    /// Beginning of the [`io_uring_zcrx_rqe`] array.
+    pub rqes: u32,
+
+    /// Reserved. Initialize to zero.
+    pub __resv2: u32,
+
+    /// Reserved. Initialize to zero.
+    pub __resv: [u64; 2],
+}
+
+/// Memory in which to receive data. Linux returns a token for this area.
+/// Linux >= 6.15
+#[repr(C)]
+pub struct io_uring_zcrx_area_reg {
+    /// Page-aligned user address, or zero for a DMA buffer.
+    pub addr: u64,
+
+    /// Length in bytes, a nonzero multiple of the page size.
+    /// For a DMA buffer, this must equal the size of the entire DMA mapping.
+    pub len: u64,
+
+    /// Zero on input. Linux returns the high bits of offsets into this area.
+    pub rq_area_token: u64,
+
+    /// Zero or [`IORING_ZCRX_AREA_DMABUF`].
+    pub flags: u32,
+
+    /// DMA buffer descriptor, or zero for user memory.
+    /// Reserved and set to zero in earlier kernels.
+    /// Linux >= 6.16
+    pub dmabuf_fd: u32,
+
+    /// Reserved and required to be zero.
+    pub __resv2: [u64; 2],
+}
+
+/// Import a queue from a descriptor returned by [`ZCRX_CTRL_EXPORT`].
+/// Linux >= 6.19
+pub const ZCRX_REG_IMPORT: u32 = 1;
+/// Use a queue without a network device. Linux copies all received data.
+/// Linux >= 7.1
+pub const ZCRX_REG_NODEV: u32 = 2;
+/// Linux supports requesting a receive buffer size.
+/// Linux >= 7.0
+pub const ZCRX_FEATURE_RX_PAGE_SIZE: u32 = 1 << 0;
+/// Linux supports receive queue event notifications.
+/// Linux >= 7.2
+pub const ZCRX_FEATURE_EVENT: u32 = 1 << 1;
+
+/// Argument and result of [`IORING_REGISTER_ZCRX_IFQ`].
+/// Linux >= 6.15
+#[repr(C)]
+pub struct io_uring_zcrx_ifq_reg {
+    /// Network interface index, or the exported descriptor for [`ZCRX_REG_IMPORT`].
+    pub if_idx: u32,
+
+    /// Receive queue index on the interface.
+    pub if_rxq: u32,
+
+    /// Request a nonzero number of refill entries for a new queue.
+    /// Linux writes back the actual count. Leave zero with [`ZCRX_REG_IMPORT`].
+    pub rq_entries: u32,
+
+    /// Zero, [`ZCRX_REG_IMPORT`] or [`ZCRX_REG_NODEV`].
+    pub flags: u32,
+
+    /// Encoded address of an input/output [`io_uring_zcrx_area_reg`].
+    pub area_ptr: u64,
+
+    /// Encoded address of an input/output [`io_uring_region_desc`] for the refill queue.
+    pub region_ptr: u64,
+
+    /// Layout returned by Linux.
+    pub offsets: io_uring_zcrx_offsets,
+
+    /// Zero on input. Linux returns the identifier for [`zcrx_ctrl`].
+    pub zcrx_id: u32,
+
+    /// Requested and actual receive buffer size in bytes for a new queue.
+    /// Zero requests the default.
+    /// With [`ZCRX_REG_NODEV`], only zero or the page size is accepted.
+    /// Reserved and set to zero in earlier kernels.
+    /// Linux >= 7.0
+    pub rx_buf_len: u32,
+
+    /// Encoded address of an optional [`zcrx_event_desc`].
+    /// Reserved and set to zero in earlier kernels.
+    /// Linux >= 7.2
+    pub event_desc: u64,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u64; 2],
+}
+
+/// Linux could not allocate a receive buffer.
+/// Linux >= 7.2
+pub const ZCRX_EVENT_ALLOC_FAIL: u32 = 0;
+/// Linux copied received data.
+/// Linux >= 7.2
+pub const ZCRX_EVENT_COPY: u32 = 1;
+/// Exclusive upper bound for receive event numbers.
+/// Linux >= 7.2
+pub const __ZCRX_EVENT_TYPE_LAST: u32 = 2;
+/// Maintain [`zcrx_stats`] in the refill queue region.
+/// Linux >= 7.2
+pub const ZCRX_EVENT_DESC_FLAG_STATS: u32 = 1 << 0;
+
+/// Counters maintained by Linux in the receive refill queue region.
+/// Linux >= 7.2
+#[repr(C)]
+pub struct zcrx_stats {
+    /// Number of receive completions that required a copy.
+    pub copy_count: u64,
+
+    /// Total bytes copied.
+    pub copy_bytes: u64,
+}
+
+/// Receive event notifications and optional counters.
+/// Linux >= 7.2
+#[repr(C)]
+pub struct zcrx_event_desc {
+    /// Value returned in each event completion.
+    pub user_data: u64,
+
+    /// Bitmask with bit `n` set to request event number `n`.
+    pub type_mask: u32,
+
+    /// Zero or [`ZCRX_EVENT_DESC_FLAG_STATS`].
+    pub flags: u32,
+
+    /// Byte offset of [`zcrx_stats`] in the refill queue region, or zero without counters.
+    pub stats_offset: u64,
+
+    /// Reserved and required to be zero.
+    pub __resv2: [u64; 9],
+}
+
+/// Consume pending refill entries.
+/// Linux >= 6.19
+pub const ZCRX_CTRL_FLUSH_RQ: u32 = 0;
+/// Obtain a descriptor for the queue.
+/// Linux >= 6.19
+pub const ZCRX_CTRL_EXPORT: u32 = 1;
+/// Rearm one receive notification after it fires.
+/// Linux >= 7.2
+pub const ZCRX_CTRL_ARM_EVENT: u32 = 2;
+/// Register another receive area.
+/// Linux >= 7.3
+pub const ZCRX_CTRL_ADD_AREA: u32 = 3;
+/// Exclusive upper bound for receive queue control operations.
+/// Linux >= 7.3 for this value.
+pub const __ZCRX_CTRL_LAST: u32 = 4;
+
+/// Argument for [`ZCRX_CTRL_FLUSH_RQ`].
+/// Linux >= 6.19
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct zcrx_ctrl_flush_rq {
+    /// Reserved and required to be zero.
+    pub __resv: [u64; 6],
+}
+
+/// Result of [`ZCRX_CTRL_EXPORT`]. Zero the entire record before calling.
+/// Linux >= 6.19
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct zcrx_ctrl_export {
+    /// New descriptor returned by Linux.
+    pub zcrx_fd: u32,
+
+    /// Reserved and required to be zero.
+    pub __resv1: [u32; 11],
+}
+
+/// Argument for [`ZCRX_CTRL_ARM_EVENT`].
+/// Linux >= 7.2
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct zcrx_ctrl_arm_event {
+    /// Event number, either [`ZCRX_EVENT_ALLOC_FAIL`] or [`ZCRX_EVENT_COPY`].
+    pub event_type: u32,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u32; 11],
+}
+
+/// Argument for [`ZCRX_CTRL_ADD_AREA`].
+/// Linux >= 7.3
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct zcrx_ctrl_add_area {
+    /// Encoded address of an input/output [`io_uring_zcrx_area_reg`].
+    pub area_ptr: u64,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u64; 5],
+}
+
+/// The anonymous union in [`zcrx_ctrl`]. Each member occupies 48 bytes.
+/// Linux >= 6.19
+#[repr(C)]
+pub union zcrx_ctrl_arg {
+    /// [`ZCRX_CTRL_EXPORT`]
+    pub zc_export: zcrx_ctrl_export,
+
+    /// [`ZCRX_CTRL_FLUSH_RQ`]
+    pub zc_flush: zcrx_ctrl_flush_rq,
+
+    /// [`ZCRX_CTRL_ARM_EVENT`] since Linux 7.2.
+    pub zc_arm_event: zcrx_ctrl_arm_event,
+
+    /// [`ZCRX_CTRL_ADD_AREA`] since Linux 7.3.
+    pub zc_area: zcrx_ctrl_add_area,
+}
+
+/// Control a registered zero-copy receive queue with [`IORING_REGISTER_ZCRX_CTRL`].
+/// Linux >= 6.19
+#[repr(C)]
+pub struct zcrx_ctrl {
+    /// Identifier returned in [`io_uring_zcrx_ifq_reg::zcrx_id`].
+    pub zcrx_id: u32,
+
+    /// A `ZCRX_CTRL_*` operation.
+    pub op: u32,
+
+    /// Reserved and required to be zero.
+    pub __resv: [u64; 2],
+
+    /// Operation-specific argument and result.
+    pub arg: zcrx_ctrl_arg,
+}
+
+// io_uring filters
+
+/// Install an io_uring filter.
+/// Linux >= 7.0
+pub const IO_URING_BPF_CMD_FILTER: u16 = 1;
+/// Deny submission opcodes that would otherwise have no filter.
+/// Linux >= 7.0
+pub const IO_URING_BPF_FILTER_DENY_REST: u32 = 1;
+/// Require an exact match for the size of the operation-specific data.
+/// Linux >= 7.0
+pub const IO_URING_BPF_FILTER_SZ_STRICT: u32 = 2;
+
+/// One classic BPF instruction.
+/// Linux >= 2.1.75
+#[repr(C)]
+pub struct sock_filter {
+    /// Instruction code.
+    pub code: u16,
+
+    /// Instructions to skip when the condition is true.
+    pub jt: u8,
+
+    /// Instructions to skip when the condition is false.
+    pub jf: u8,
+
+    /// Immediate operand.
+    pub k: u32,
+}
+
+/// Filter for one submission opcode.
+/// Linux >= 7.0
+#[repr(C)]
+pub struct io_uring_bpf_filter {
+    /// An `IORING_OP_*` opcode.
+    pub opcode: u32,
+
+    /// A combination of [`IO_URING_BPF_FILTER_DENY_REST`]
+    /// and [`IO_URING_BPF_FILTER_SZ_STRICT`].
+    pub flags: u32,
+
+    /// Number of instructions.
+    pub filter_len: u32,
+
+    /// Expected size of the operation-specific data in bytes.
+    /// Linux writes back the actual size.
+    pub pdu_size: u8,
+
+    /// Reserved and required to be zero.
+    pub resv: [u8; 3],
+
+    /// Encoded address of `filter_len` consecutive [`sock_filter`] instructions.
+    pub filter_ptr: u64,
+
+    /// Reserved and required to be zero.
+    pub resv2: [u64; 5],
+}
+
+/// Argument of [`IORING_REGISTER_BPF_FILTER`].
+/// Linux >= 7.0
+#[repr(C)]
+pub struct io_uring_bpf {
+    /// Set to [`IO_URING_BPF_CMD_FILTER`].
+    pub cmd_type: u16,
+
+    /// Linux currently requires zero.
+    pub cmd_flags: u16,
+
+    /// Reserved and required to be zero.
+    pub resv: u32,
+
+    /// Filter to install and size information returned by Linux.
+    pub filter: io_uring_bpf_filter,
+}
+
+/// Socket creation arguments in [`io_uring_bpf_ctx`].
+/// Linux >= 7.0
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct io_uring_bpf_socket {
+    /// Address family.
+    pub family: u32,
+
+    /// Socket type and flags.
+    pub r#type: u32,
+
+    /// Protocol number.
+    pub protocol: u32,
+}
+
+/// File opening arguments in [`io_uring_bpf_ctx`].
+/// Linux >= 7.0
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct io_uring_bpf_open {
+    /// Open flags.
+    pub flags: u64,
+
+    /// File creation mode.
+    pub mode: u64,
+
+    /// Path resolution flags.
+    pub resolve: u64,
+}
+
+/// Connection arguments in [`io_uring_bpf_ctx`].
+/// Linux clears fields absent from the supplied socket address.
+/// Linux >= 7.2
+#[derive(Clone, Copy)]
+#[repr(C)]
+pub struct io_uring_bpf_connect {
+    /// Address family.
+    pub family: u32,
+
+    /// Port in network byte order.
+    pub port: u16,
+
+    /// Padding.
+    pub pad: [u8; 2],
+
+    /// IPv6 address, or the IPv4 address in the first four bytes, in network byte order.
+    pub addr: [u8; 16],
+}
+
+/// Operation-specific part of [`io_uring_bpf_ctx`].
+/// Linux >= 7.0
+#[repr(C)]
+pub union io_uring_bpf_data {
+    /// Socket creation.
+    pub socket: io_uring_bpf_socket,
+
+    /// File opening.
+    pub open: io_uring_bpf_open,
+
+    /// Socket connection since Linux 7.2.
+    pub connect: io_uring_bpf_connect,
+}
+
+/// Layout of the context Linux supplies to an io_uring filter.
+/// The filter can read aligned 32-bit words from this record.
+/// Linux >= 7.0
+#[repr(C)]
+pub struct io_uring_bpf_ctx {
+    /// Request identifier.
+    pub user_data: u64,
+
+    /// Submission opcode.
+    pub opcode: u8,
+
+    /// Submission flags.
+    pub sqe_flags: u8,
+
+    /// Number of bytes of operation-specific data.
+    pub pdu_size: u8,
+
+    /// Padding.
+    pub pad: [u8; 5],
+
+    /// Arguments selected by `opcode`.
+    pub data: io_uring_bpf_data,
+}
