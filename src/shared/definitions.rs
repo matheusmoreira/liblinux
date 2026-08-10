@@ -1017,6 +1017,22 @@ pub const AT_FDCWD: i32 = -100;
 /// Linux >= 2.6.16
 pub const AT_REMOVEDIR: i32 = 0x200;
 
+/// Fail if the destination of
+/// [`renameat2`](crate::system_calls::renameat2)
+/// already exists.
+/// Linux >= 3.15
+pub const RENAME_NOREPLACE: u32 = 1 << 0;
+
+/// Atomically exchange two existing directory entries with
+/// [`renameat2`](crate::system_calls::renameat2).
+/// Linux >= 3.15
+pub const RENAME_EXCHANGE: u32 = 1 << 1;
+
+/// Leave a whiteout at the old name when moving a file with
+/// [`renameat2`](crate::system_calls::renameat2).
+/// Linux >= 3.18
+pub const RENAME_WHITEOUT: u32 = 1 << 2;
+
 /// Seek relative to the start of a file.
 /// Linux >= 0.01
 pub const SEEK_SET: u32 = 0;

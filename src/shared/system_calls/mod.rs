@@ -26,6 +26,7 @@ system_calls! {
     openat,
     read,
     recvfrom,
+    renameat2,
     sendto,
     setsockopt,
     shutdown,

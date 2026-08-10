@@ -32,6 +32,9 @@ pub mod definitions {
     /// System call number for `dup`.
     /// Linux >= 3.7
     pub const __NR_dup: usize = 23;
+    /// System call number for `mkdirat`.
+    /// Linux >= 3.7
+    pub const __NR_mkdirat: usize = 34;
     /// System call number for `unlinkat`.
     /// Linux >= 3.7
     pub const __NR_unlinkat: usize = 35;

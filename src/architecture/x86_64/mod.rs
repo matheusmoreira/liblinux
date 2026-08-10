@@ -104,6 +104,9 @@ pub mod definitions {
     /// System call number for `openat`.
     /// Linux >= 2.6.16
     pub const __NR_openat: usize = 257;
+    /// System call number for `mkdirat`.
+    /// Linux >= 2.6.16
+    pub const __NR_mkdirat: usize = 258;
     /// System call number for `unlinkat`.
     /// Linux >= 2.6.16
     pub const __NR_unlinkat: usize = 263;
