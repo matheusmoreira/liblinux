@@ -110,6 +110,9 @@ pub mod definitions {
     /// System call number for `renameat2`.
     /// Linux >= 3.15
     pub const __NR_renameat2: usize = 316;
+    /// System call number for `io_uring_setup`.
+    /// Linux >= 5.1
+    pub const __NR_io_uring_setup: usize = 425;
     /// System call number for `faccessat2`.
     /// Linux >= 5.8
     pub const __NR_faccessat2: usize = 439;

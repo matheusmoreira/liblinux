@@ -1698,3 +1698,278 @@ pub struct sockaddr_un {
     /// just [`sockaddr_un::sun_family`].
     pub sun_path: [u8; UNIX_PATH_MAX],
 }
+
+// io_uring setup definitions
+
+/// Offsets of submission-ring fields within the mapped ring region.
+///
+/// Access to the head, tail and flags in the submission ring
+/// _must_ be synchronized. For details, refer to the
+/// [synchronization requirements](crate::system_calls::io_uring_setup#synchronization).
+///
+/// Linux >= 5.1
+#[repr(C)]
+pub struct io_sqring_offsets {
+    /// Offset of the kernel-consumed submission head.
+    pub head: u32,
+
+    /// Offset of the caller-published submission tail.
+    pub tail: u32,
+
+    /// Offset of the mask used to wrap submission indices.
+    pub ring_mask: u32,
+
+    /// Offset of the submission-ring entry count.
+    pub ring_entries: u32,
+
+    /// Offset of submission-ring state flags.
+    pub flags: u32,
+
+    /// Offset of the dropped-submission counter.
+    pub dropped: u32,
+
+    /// Submission-index-array offset, meaningful only on rings
+    /// set up without IORING_SETUP_NO_SQARRAY.
+    pub array: u32,
+
+    /// Reserved. Linux ignores this field on input
+    /// and sets it to zero on output.
+    pub resv1: u32,
+
+    /// Caller-provided SQE storage with NO_MMAP.
+    /// Previously reserved.
+    ///
+    /// Linux >= 6.5
+    pub user_addr: u64,
+}
+
+/// Offsets of completion-ring fields within the mapped ring region.
+///
+/// Access to the head, tail and flags in the completion ring
+/// _must_ be synchronized. For details, refer to the
+/// [synchronization requirements](crate::system_calls::io_uring_setup#synchronization).
+///
+/// Linux >= 5.1
+#[repr(C)]
+pub struct io_cqring_offsets {
+    /// Offset of the caller-consumed completion head.
+    pub head: u32,
+
+    /// Offset of the kernel-published completion tail.
+    pub tail: u32,
+
+    /// Offset of the mask used to wrap completion indices.
+    pub ring_mask: u32,
+
+    /// Offset of the completion-ring entry count.
+    pub ring_entries: u32,
+
+    /// Offset of the completion-overflow counter.
+    pub overflow: u32,
+
+    /// Offset of the completion entries.
+    pub cqes: u32,
+
+    /// Completion-ring flags offset.
+    /// If this offset is zero, the flags
+    /// field is unavailable and must not
+    /// be accessed.
+    ///
+    /// Previously reserved and always zero.
+    ///
+    /// Linux >= 5.8
+    pub flags: u32,
+
+    /// Reserved. Linux ignores this field on input
+    /// and sets it to zero on output.
+    pub resv1: u32,
+
+    /// Caller-provided combined SQ/CQ ring storage with NO_MMAP.
+    /// Previously reserved.
+    ///
+    /// Linux >= 6.5
+    pub user_addr: u64,
+}
+
+/// Input and output parameters for the `io_uring_setup` system call.
+/// Linux >= 5.1
+#[repr(C)]
+pub struct io_uring_params {
+    /// Number of submission entries Linux created.
+    pub sq_entries: u32,
+
+    /// Number of completion entries Linux created.
+    pub cq_entries: u32,
+
+    /// Open set of `IORING_SETUP_*` flags.
+    pub flags: u32,
+
+    /// CPU used by the submission polling thread.
+    pub sq_thread_cpu: u32,
+
+    /// Milliseconds before an idle submission polling thread sleeps.
+    pub sq_thread_idle: u32,
+
+    /// Open set of returned `IORING_FEAT_*` flags.
+    pub features: u32,
+
+    /// Open io_uring file descriptor used with IORING_SETUP_ATTACH_WQ.
+    pub wq_fd: u32,
+
+    /// Reserved and required to be zero.
+    pub resv: [u32; 3],
+
+    /// Submission-ring field offsets.
+    pub sq_off: io_sqring_offsets,
+
+    /// Completion-ring field offsets.
+    pub cq_off: io_cqring_offsets,
+}
+
+/// Use polled I/O completion.
+/// Linux >= 5.1
+pub const IORING_SETUP_IOPOLL: u32 = 1 << 0;
+/// Use a kernel thread to poll for submissions.
+/// Linux >= 5.1
+pub const IORING_SETUP_SQPOLL: u32 = 1 << 1;
+/// Pin a newly created submission polling thread to `sq_thread_cpu`.
+/// Linux >= 5.1
+pub const IORING_SETUP_SQ_AFF: u32 = 1 << 2;
+/// Take the requested completion-ring size from `cq_entries`.
+/// Linux >= 5.5
+pub const IORING_SETUP_CQSIZE: u32 = 1 << 3;
+/// Clamp excessive ring sizes instead of rejecting them.
+/// Linux >= 5.6
+pub const IORING_SETUP_CLAMP: u32 = 1 << 4;
+/// Select another ring by `wq_fd`. With IORING_SETUP_SQPOLL,
+/// request that the rings share a submission polling thread.
+/// Linux >= 5.6
+pub const IORING_SETUP_ATTACH_WQ: u32 = 1 << 5;
+/// Create the ring disabled until registration enables it.
+/// Linux >= 5.10
+pub const IORING_SETUP_R_DISABLED: u32 = 1 << 6;
+/// Continue submitting later entries after an error.
+/// Linux >= 5.18
+pub const IORING_SETUP_SUBMIT_ALL: u32 = 1 << 7;
+/// Run completion task work cooperatively.
+/// Linux >= 5.19
+pub const IORING_SETUP_COOP_TASKRUN: u32 = 1 << 8;
+/// Report pending task work through the submission-ring flags.
+/// Linux >= 5.19
+pub const IORING_SETUP_TASKRUN_FLAG: u32 = 1 << 9;
+/// Use 128-byte submission queue entries.
+/// Linux >= 5.19
+pub const IORING_SETUP_SQE128: u32 = 1 << 10;
+/// Use 32-byte completion queue entries.
+/// Linux >= 5.19
+pub const IORING_SETUP_CQE32: u32 = 1 << 11;
+/// Promise that one task issues submissions.
+/// Linux >= 6.0
+pub const IORING_SETUP_SINGLE_ISSUER: u32 = 1 << 12;
+/// Defer task work until the caller waits for completions.
+/// Linux >= 6.1
+pub const IORING_SETUP_DEFER_TASKRUN: u32 = 1 << 13;
+/// Use caller-provided ring memory instead of kernel mappings.
+/// Linux >= 6.5
+pub const IORING_SETUP_NO_MMAP: u32 = 1 << 14;
+/// Return only a registered-ring index rather than a file descriptor.
+/// Linux >= 6.5
+pub const IORING_SETUP_REGISTERED_FD_ONLY: u32 = 1 << 15;
+/// Remove the submission index array indirection.
+/// Linux >= 6.6
+pub const IORING_SETUP_NO_SQARRAY: u32 = 1 << 16;
+/// Delay completion polling briefly on an IOPOLL ring.
+/// Linux >= 6.13
+pub const IORING_SETUP_HYBRID_IOPOLL: u32 = 1 << 17;
+/// Permit both 16-byte and 32-byte completion entries.
+/// Linux >= 6.18
+pub const IORING_SETUP_CQE_MIXED: u32 = 1 << 18;
+/// Permit both 64-byte and 128-byte submission entries.
+/// Linux >= 6.19
+pub const IORING_SETUP_SQE_MIXED: u32 = 1 << 19;
+/// Submit entries starting at the beginning of SQE memory.
+/// Linux >= 7.0
+pub const IORING_SETUP_SQ_REWIND: u32 = 1 << 20;
+
+/// Submission and completion rings share one mapping.
+/// Linux >= 5.4
+pub const IORING_FEAT_SINGLE_MMAP: u32 = 1 << 0;
+/// Retain excess completions internally when storage is available.
+/// Allocation failure can still cause completion loss.
+/// Linux >= 5.5
+pub const IORING_FEAT_NODROP: u32 = 1 << 1;
+/// Submission-only metadata can be reused after the SQE has been consumed.
+/// Actual I/O buffers must remain valid for their operation-specific lifetime.
+/// An SQPOLL enter return count alone does not establish consumption.
+/// Linux >= 5.5
+pub const IORING_FEAT_SUBMIT_STABLE: u32 = 1 << 2;
+/// Read and write operations accept the current file position.
+/// Linux >= 5.6
+pub const IORING_FEAT_RW_CUR_POS: u32 = 1 << 3;
+/// Requests use the current personality without explicit registration.
+/// Linux >= 5.6
+pub const IORING_FEAT_CUR_PERSONALITY: u32 = 1 << 4;
+/// The ring supports the optimized poll implementation.
+/// Linux >= 5.7
+pub const IORING_FEAT_FAST_POLL: u32 = 1 << 5;
+/// Poll requests accept the complete 32-bit event namespace.
+/// Linux >= 5.9
+pub const IORING_FEAT_POLL_32BITS: u32 = 1 << 6;
+/// Submission polling accepts ordinary descriptors.
+/// Linux >= 5.11
+pub const IORING_FEAT_SQPOLL_NONFIXED: u32 = 1 << 7;
+/// Extended `io_uring_enter` wait arguments are supported.
+/// Linux >= 5.11
+pub const IORING_FEAT_EXT_ARG: u32 = 1 << 8;
+/// Use native asynchronous worker threads.
+/// Linux >= 5.12
+pub const IORING_FEAT_NATIVE_WORKERS: u32 = 1 << 9;
+/// Registered resources support caller tags.
+/// Linux >= 5.13
+pub const IORING_FEAT_RSRC_TAGS: u32 = 1 << 10;
+/// Support suppressing successful completions with IOSQE_CQE_SKIP_SUCCESS.
+/// Linux >= 5.17
+pub const IORING_FEAT_CQE_SKIP: u32 = 1 << 11;
+/// Defer file assignment until a linked request starts,
+/// allowing a descriptor installed by an earlier link
+/// to be used.
+/// Linux >= 5.18
+pub const IORING_FEAT_LINKED_FILE: u32 = 1 << 12;
+/// The target argument to io_uring_register can be a registered-ring index.
+/// Linux >= 6.3
+pub const IORING_FEAT_REG_REG_RING: u32 = 1 << 13;
+/// Receive and send operations support buffer bundles.
+/// Linux >= 6.10
+pub const IORING_FEAT_RECVSEND_BUNDLE: u32 = 1 << 14;
+/// Completion waits support minimum timeout values.
+/// Linux >= 6.12
+pub const IORING_FEAT_MIN_TIMEOUT: u32 = 1 << 15;
+/// Read and write requests support attribute objects.
+/// Linux >= 6.14
+pub const IORING_FEAT_RW_ATTR: u32 = 1 << 16;
+/// Requests can opt out of I/O-wait accounting.
+/// Linux >= 6.15
+pub const IORING_FEAT_NO_IOWAIT: u32 = 1 << 17;
+/// With `IORING_RSRC_UPDATE_EXTENDED`, `IORING_REGISTER_BUFFERS_UPDATE`
+/// accepts an array of typed `io_uring_regbuf_desc` structures.
+/// Linux >= 7.4
+pub const IORING_FEAT_REGBUF_TYPES: u32 = 1 << 18;
+
+/// Mapping offset for the submission ring.
+/// Linux >= 5.1
+pub const IORING_OFF_SQ_RING: u64 = 0x0000_0000;
+/// Mapping offset for the completion ring.
+/// Linux >= 5.1
+pub const IORING_OFF_CQ_RING: u64 = 0x0800_0000;
+/// Mapping offset for submission queue entries.
+/// Linux >= 5.1
+pub const IORING_OFF_SQES: u64 = 0x1000_0000;
+/// Base mapping offset for a kernel-allocated provided-buffer ring.
+/// Linux >= 6.4
+pub const IORING_OFF_PBUF_RING: u64 = 0x8000_0000;
+/// Shift applied to a provided-buffer group identifier in a mapping offset.
+/// Linux >= 6.4
+pub const IORING_OFF_PBUF_SHIFT: u32 = 16;
+/// Mask selecting an io_uring mapping region.
+/// Linux >= 6.4
+pub const IORING_OFF_MMAP_MASK: u64 = 0xf800_0000;
