@@ -122,6 +122,9 @@ pub mod definitions {
     /// System call number for `epoll_create1`.
     /// Linux >= 2.6.27
     pub const __NR_epoll_create1: usize = 291;
+    /// System call number for `pipe2`.
+    /// Linux >= 2.6.27
+    pub const __NR_pipe2: usize = 293;
     /// System call number for `prlimit64`.
     /// Linux >= 2.6.36
     pub const __NR_prlimit64: usize = 302;
@@ -137,6 +140,9 @@ pub mod definitions {
     /// System call number for `io_uring_register`.
     /// Linux >= 5.1
     pub const __NR_io_uring_register: usize = 427;
+    /// System call number for `close_range`.
+    /// Linux >= 5.9
+    pub const __NR_close_range: usize = 436;
     /// System call number for `faccessat2`.
     /// Linux >= 5.8
     pub const __NR_faccessat2: usize = 439;

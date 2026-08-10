@@ -1033,6 +1033,27 @@ pub const RENAME_EXCHANGE: u32 = 1 << 1;
 /// Linux >= 3.18
 pub const RENAME_WHITEOUT: u32 = 1 << 2;
 
+/// Give the calling thread a private file descriptor table
+/// with [`close_range`](crate::system_calls::close_range).
+/// Linux >= 5.9
+pub const CLOSE_RANGE_UNSHARE: u32 = 1 << 1;
+
+/// Mark the descriptors selected by
+/// [`close_range`](crate::system_calls::close_range)
+/// close-on-exec.
+/// Linux >= 5.11
+pub const CLOSE_RANGE_CLOEXEC: u32 = 1 << 2;
+
+/// Select the descriptors outside the range passed to
+/// [`close_range`](crate::system_calls::close_range).
+/// Linux >= 7.4
+pub const CLOSE_RANGE_EXCEPT: u32 = 1 << 3;
+
+/// Restrict [`close_range`](crate::system_calls::close_range)
+/// to descriptors already marked close-on-exec.
+/// Linux >= 7.4
+pub const CLOSE_RANGE_CLOEXEC_ONLY: u32 = 1 << 4;
+
 /// Seek relative to the start of a file.
 /// Linux >= 0.01
 pub const SEEK_SET: u32 = 0;

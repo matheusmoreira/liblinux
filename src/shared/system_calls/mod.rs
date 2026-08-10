@@ -10,6 +10,7 @@ system_calls! {
     accept4,
     bind,
     close,
+    close_range,
     connect,
     epoll_create1,
     epoll_ctl,

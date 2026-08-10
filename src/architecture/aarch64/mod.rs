@@ -50,6 +50,9 @@ pub mod definitions {
     /// System call number for `close`.
     /// Linux >= 3.7
     pub const __NR_close: usize = 57;
+    /// System call number for `pipe2`.
+    /// Linux >= 3.7
+    pub const __NR_pipe2: usize = 59;
     /// System call number for `lseek`.
     /// Linux >= 3.7
     pub const __NR_lseek: usize = 62;
@@ -125,6 +128,9 @@ pub mod definitions {
     /// System call number for `io_uring_register`.
     /// Linux >= 5.1
     pub const __NR_io_uring_register: usize = 427;
+    /// System call number for `close_range`.
+    /// Linux >= 5.9
+    pub const __NR_close_range: usize = 436;
     /// System call number for `faccessat2`.
     /// Linux >= 5.8
     pub const __NR_faccessat2: usize = 439;
