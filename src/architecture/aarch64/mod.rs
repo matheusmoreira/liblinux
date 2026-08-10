@@ -32,6 +32,9 @@ pub mod definitions {
     /// System call number for `dup`.
     /// Linux >= 3.7
     pub const __NR_dup: usize = 23;
+    /// System call number for `ftruncate`.
+    /// Linux >= 3.7
+    pub const __NR_ftruncate: usize = 46;
     /// System call number for `faccessat`.
     /// Linux >= 3.7
     pub const __NR_faccessat: usize = 48;
