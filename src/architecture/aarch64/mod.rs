@@ -35,6 +35,9 @@ pub mod definitions {
     /// System call number for `faccessat`.
     /// Linux >= 3.7
     pub const __NR_faccessat: usize = 48;
+    /// System call number for `openat`.
+    /// Linux >= 3.7
+    pub const __NR_openat: usize = 56;
     /// System call number for `close`.
     /// Linux >= 3.7
     pub const __NR_close: usize = 57;
@@ -123,6 +126,26 @@ pub mod definitions {
         /// Caller-owned data returned with the event.
         pub data: u64,
     }
+
+    /// Require the path to resolve to a directory.
+    /// Linux >= 3.7
+    pub const O_DIRECTORY: i32 = 1 << 14;
+
+    /// Do not follow a symbolic link in the last component of the path.
+    /// Linux >= 3.7
+    pub const O_NOFOLLOW: i32 = 1 << 15;
+
+    /// Request direct I/O, bypassing the page cache when supported.
+    /// Linux >= 3.7
+    pub const O_DIRECT: i32 = 1 << 16;
+
+    /// Allow files larger than the 32-bit file offset limit.
+    /// Linux >= 3.7
+    pub const O_LARGEFILE: i32 = 1 << 17;
+
+    /// Create an unnamed regular file in the selected directory's file system.
+    /// Linux >= 3.11
+    pub const O_TMPFILE: i32 = __O_TMPFILE | O_DIRECTORY;
 
     pub use crate::shared::definitions::*;
 }

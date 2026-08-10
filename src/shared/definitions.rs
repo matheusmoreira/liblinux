@@ -921,20 +921,96 @@ pub const PF_MCTP: i32 = AF_MCTP;
 /// Linux >= 5.15
 pub const PF_MAX: i32 = AF_MAX;
 
-// File access modes, passed in the flags argument
-// to all of the open system calls.
+// File access modes and flags for the open system calls.
 
-/// Open for reading only
+/// Mask of the file access mode bits.
+/// Linux >= 0.01
+pub const O_ACCMODE: i32 = 3;
+
+/// Open for reading only.
 /// Linux >= 0.01
 pub const O_RDONLY: i32 = 0;
 
-/// Open for writing only
+/// Open for writing only.
 /// Linux >= 0.01
 pub const O_WRONLY: i32 = 1;
 
-/// Open for reading and writing
+/// Open for reading and writing.
 /// Linux >= 0.01
 pub const O_RDWR: i32 = 2;
+
+/// Create a regular file if it does not exist.
+/// Linux >= 0.01
+pub const O_CREAT: i32 = 1 << 6;
+
+/// With [`O_CREAT`], fail if the file already exists.
+/// With `O_TMPFILE`, prevent the file from being linked into a directory.
+/// Linux >= 0.01
+pub const O_EXCL: i32 = 1 << 7;
+
+/// Do not acquire the opened terminal as the controlling terminal.
+/// The bit was defined but unimplemented in Linux 0.01.
+pub const O_NOCTTY: i32 = 1 << 8;
+
+/// Truncate an existing regular file to zero bytes.
+/// Linux >= 0.01
+pub const O_TRUNC: i32 = 1 << 9;
+
+/// Position each write at the end of the file.
+/// Linux >= 0.01
+pub const O_APPEND: i32 = 1 << 10;
+
+/// Request nonblocking I/O on file types that support it.
+/// Ordinary regular file I/O can still block.
+/// The bit was defined but unimplemented in Linux 0.01.
+pub const O_NONBLOCK: i32 = 1 << 11;
+
+/// Alias of [`O_NONBLOCK`].
+/// Linux >= 0.01
+pub const O_NDELAY: i32 = O_NONBLOCK;
+
+/// Synchronize each write and the metadata needed to retrieve its data.
+/// Linux >= 2.6.33
+pub const O_DSYNC: i32 = 1 << 12;
+
+/// File status flag for signal-driven I/O.
+/// Linux >= 1.1.13
+pub const FASYNC: i32 = 1 << 13;
+
+// O_DIRECT, O_LARGEFILE, O_DIRECTORY and O_NOFOLLOW use bits 14
+// through 17 in a different order on x86_64 and AArch64.
+
+/// Suppress updates to the file's last access time on reads.
+/// Linux >= 2.6.8
+pub const O_NOATIME: i32 = 1 << 18;
+
+/// Set close-on-exec on the new file descriptor.
+/// Linux >= 2.6.23
+pub const O_CLOEXEC: i32 = 1 << 19;
+
+/// Additional bit used by [`O_SYNC`] to request full synchronization.
+/// Linux >= 2.6.33
+pub const __O_SYNC: i32 = 1 << 20;
+
+/// Synchronize each write and all associated file metadata.
+/// Linux >= 2.6.33
+pub const O_SYNC: i32 = __O_SYNC | O_DSYNC;
+
+/// Obtain a reference to the path without opening the file for I/O.
+/// Linux >= 2.6.39
+pub const O_PATH: i32 = 1 << 21;
+
+/// Combined with the architecture's `O_DIRECTORY` to form `O_TMPFILE`.
+/// Linux >= 3.11
+pub const __O_TMPFILE: i32 = 1 << 22;
+
+/// Allow an empty path to refer to the file selected by the descriptor.
+/// Linux >= 7.2
+pub const O_EMPTYPATH: i32 = 1 << 26;
+
+/// Resolve a relative path from the calling process's working directory.
+/// Linux >= 2.6.16
+pub const AT_FDCWD: i32 = -100;
 
 // Socket types. The kernel keeps these definitions in include/linux/net.h,
 // which is not a UAPI header and so are never exported to user space.

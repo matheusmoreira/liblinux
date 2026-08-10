@@ -22,6 +22,7 @@ system_calls! {
     io_uring_setup,
     listen,
     munmap,
+    openat,
     read,
     recvfrom,
     sendto,

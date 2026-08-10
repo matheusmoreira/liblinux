@@ -85,6 +85,9 @@ pub mod definitions {
     /// System call number for `exit_group`.
     /// Linux >= 2.5.67
     pub const __NR_exit_group: usize = 231;
+    /// System call number for `openat`.
+    /// Linux >= 2.6.16
+    pub const __NR_openat: usize = 257;
     /// System call number for `epoll_ctl`.
     ///
     /// x86_64 keeps the original slot 214 as `epoll_ctl_old`.
@@ -138,6 +141,26 @@ pub mod definitions {
         /// Caller-owned data returned with the event.
         pub data: u64,
     }
+
+    /// Request direct I/O, bypassing the page cache when supported.
+    /// Linux >= 2.5.5
+    pub const O_DIRECT: i32 = 1 << 14;
+
+    /// Allow files larger than the 32-bit file offset limit.
+    /// Linux >= 2.5.5
+    pub const O_LARGEFILE: i32 = 1 << 15;
+
+    /// Require the path to resolve to a directory.
+    /// Linux >= 2.5.5
+    pub const O_DIRECTORY: i32 = 1 << 16;
+
+    /// Do not follow a symbolic link in the last component of the path.
+    /// Linux >= 2.5.5
+    pub const O_NOFOLLOW: i32 = 1 << 17;
+
+    /// Create an unnamed regular file in the selected directory's file system.
+    /// Linux >= 3.11
+    pub const O_TMPFILE: i32 = __O_TMPFILE | O_DIRECTORY;
 
     pub use crate::shared::definitions::*;
 }
