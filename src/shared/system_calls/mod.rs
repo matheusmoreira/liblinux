@@ -17,6 +17,7 @@ system_calls! {
     epoll_pwait2,
     exit_group,
     getsockopt,
+    io_uring_enter,
     io_uring_setup,
     listen,
     munmap,

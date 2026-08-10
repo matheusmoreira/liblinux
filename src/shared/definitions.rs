@@ -1973,3 +1973,455 @@ pub const IORING_OFF_PBUF_SHIFT: u32 = 16;
 /// Mask selecting an io_uring mapping region.
 /// Linux >= 6.4
 pub const IORING_OFF_MMAP_MASK: u64 = 0xf800_0000;
+
+// io_uring submission, completion, and entry definitions.
+
+/// One 64-byte io_uring submission queue entry.
+///
+/// Several fields are physical union slots:
+///
+///  - `off` also carries `addr2` or a command operation
+///  - `addr` also carries `splice_off_in`
+///  - `rw_flags` carries operation-specific flags
+///  - `buf_index` also carries a buffer group
+///  - `splice_fd_in` has several descriptor/index aliases
+///  - the final sixteen bytes carry attributes,
+///    socket option values, or command data
+///
+/// Rings created with [`IORING_SETUP_SQE128`] give each entry
+/// another 64 bytes. Those bytes are not part of this fixed
+/// header and must be included in the caller's stride. With
+/// [`IORING_SETUP_SQE_MIXED`], a 128-byte operation instead
+/// occupies two consecutive 64-byte slots.
+///
+/// Linux >= 5.1
+#[repr(C)]
+pub struct io_uring_sqe {
+    /// The operation to perform. For example, [`IORING_OP_NOP`].
+    pub opcode: u8,
+
+    /// A bitmask of `IOSQE_*` submission flags.
+    pub flags: u8,
+
+    /// I/O priority or operation-specific 16-bit flags.
+    pub ioprio: u16,
+
+    /// Operation file descriptor or registered-file index.
+    pub fd: i32,
+
+    /// File offset, second encoded address, or command operation slot.
+    pub off: u64,
+
+    /// Encoded buffer address, input splice offset, or socket option slot.
+    pub addr: u64,
+
+    /// Buffer length, vector count, or operation-specific scalar.
+    pub len: u32,
+
+    /// Read/write flags or another operation-specific flag namespace.
+    pub rw_flags: u32,
+
+    /// Initial caller-supplied request identifier. Operations such as poll
+    /// updates can replace the identifier used in later completions.
+    pub user_data: u64,
+
+    /// Registered buffer index or selected buffer group.
+    pub buf_index: u16,
+
+    /// Registered personality identifier.
+    pub personality: u16,
+
+    /// Input splice descriptor or operation-specific descriptor/index slot.
+    pub splice_fd_in: i32,
+
+    /// Third encoded address, attribute pointer, or socket option value.
+    pub addr3: u64,
+
+    /// Reserved or operation-specific second 64-bit tail slot.
+    pub __pad2: u64,
+}
+
+/// One ordinary 16-byte io_uring completion queue entry.
+///
+/// Rings created with [`IORING_SETUP_CQE32`] give each entry
+/// another sixteen bytes. Those bytes are not part of this
+/// fixed header and must be included in the caller's stride.
+/// With [`IORING_SETUP_CQE_MIXED`], [`IORING_CQE_F_32`] marks
+/// a completion using two 16-byte slots. A padding entry marked
+/// with [`IORING_CQE_F_SKIP`] uses one slot and carries no
+/// operation result.
+///
+/// Linux >= 5.1
+#[repr(C)]
+pub struct io_uring_cqe {
+    /// The request's current identifier, normally the value of
+    /// [`io_uring_sqe::user_data`]. A poll update can replace it.
+    /// Auxiliary completions can carry a message or a resource tag
+    /// and need not identify a local request.
+    pub user_data: u64,
+
+    /// For a request completion, the result or negated error number.
+    /// Auxiliary completions can instead carry source-specific data,
+    /// such as a message value.
+    pub res: i32,
+
+    /// A bitmask of `IORING_CQE_F_*` flags and any associated data.
+    pub flags: u32,
+}
+
+/// Extended [wait arguments](crate::system_calls::io_uring_enter#wait-arguments)
+/// for [`IORING_ENTER_EXT_ARG`].
+///
+/// Pointer fields are userspace addresses encoded as 64-bit integers.
+///
+/// Linux >= 5.11
+#[repr(C)]
+pub struct io_uring_getevents_arg {
+    /// Address of a temporary kernel signal mask, or zero to leave it unchanged.
+    pub sigmask: u64,
+
+    /// Size of the signal set in bytes. Ignored if `sigmask` is zero.
+    pub sigmask_sz: u32,
+
+    /// Initial wait interval in microseconds, or zero to disable it.
+    ///
+    /// Linux >= 6.12
+    pub min_wait_usec: u32,
+
+    /// Address of the timeout as a [`__kernel_timespec`], or zero to omit it.
+    pub ts: u64,
+}
+
+/// Registered [wait arguments](crate::system_calls::io_uring_enter#wait-arguments)
+/// for [`IORING_ENTER_EXT_ARG_REG`].
+///
+/// The offset passed to [`io_uring_enter`](crate::system_calls::io_uring_enter)
+/// locates this structure within the registered memory region.
+///
+/// Linux >= 6.13
+#[repr(C)]
+pub struct io_uring_reg_wait {
+    /// Relative or absolute timeout. Ignored unless [`IORING_REG_WAIT_TS`] is set.
+    pub ts: __kernel_timespec,
+
+    /// Initial wait interval in microseconds, or zero to disable it.
+    pub min_wait_usec: u32,
+
+    /// A bitmask of `IORING_REG_WAIT_*` flags.
+    pub flags: u32,
+
+    /// Address of a temporary kernel signal mask, or zero to leave it unchanged.
+    pub sigmask: u64,
+
+    /// Size of the signal set in bytes. Ignored if `sigmask` is zero.
+    pub sigmask_sz: u32,
+
+    /// Reserved. Initialize to zero. Linux currently ignores this field.
+    pub pad: [u32; 3],
+
+    /// Reserved. Initialize to zero. Linux currently ignores this field.
+    pub pad2: [u64; 2],
+}
+
+/// Wait for completions after submitting available entries.
+/// Linux >= 5.1
+pub const IORING_ENTER_GETEVENTS: u32 = 1 << 0;
+/// Wake a sleeping submission polling thread.
+/// Linux >= 5.1
+pub const IORING_ENTER_SQ_WAKEUP: u32 = 1 << 1;
+/// Wait for the submission polling thread to make room in the submission queue.
+/// Linux >= 5.10
+pub const IORING_ENTER_SQ_WAIT: u32 = 1 << 2;
+/// Interpret the wait argument as [`io_uring_getevents_arg`].
+/// Linux >= 5.11
+pub const IORING_ENTER_EXT_ARG: u32 = 1 << 3;
+/// Interpret the ring selector as a registered-ring index.
+/// Linux >= 5.18
+pub const IORING_ENTER_REGISTERED_RING: u32 = 1 << 4;
+/// Interpret an extended timeout as an absolute clock value.
+/// Linux >= 6.12
+pub const IORING_ENTER_ABS_TIMER: u32 = 1 << 5;
+/// With [`IORING_ENTER_EXT_ARG`], interpret the wait argument as a
+/// byte offset to an [`io_uring_reg_wait`] in registered memory.
+/// Linux >= 6.13
+pub const IORING_ENTER_EXT_ARG_REG: u32 = 1 << 6;
+/// Do not account this wait as I/O wait.
+/// Linux >= 6.15
+pub const IORING_ENTER_NO_IOWAIT: u32 = 1 << 7;
+
+/// The submission polling thread needs an explicit wakeup.
+/// Linux >= 5.1
+pub const IORING_SQ_NEED_WAKEUP: u32 = 1 << 0;
+/// Completions overflowed the mapped completion ring.
+/// Linux >= 5.8
+pub const IORING_SQ_CQ_OVERFLOW: u32 = 1 << 1;
+/// Completion task work needs a kernel entry.
+/// Linux >= 5.19
+pub const IORING_SQ_TASKRUN: u32 = 1 << 2;
+/// Disable event-file-descriptor completion notifications.
+/// Linux >= 5.8
+pub const IORING_CQ_EVENTFD_DISABLED: u32 = 1 << 0;
+
+/// Use a registered descriptor from the fixed file table.
+/// Linux >= 5.1
+pub const IOSQE_FIXED_FILE: u8 = 1 << 0;
+/// Issue after every previously submitted request completes.
+/// Linux >= 5.2
+pub const IOSQE_IO_DRAIN: u8 = 1 << 1;
+/// Link the next submission to this request's success.
+/// Linux >= 5.3
+pub const IOSQE_IO_LINK: u8 = 1 << 2;
+/// Link the next submission even if this request fails.
+/// Linux >= 5.5
+pub const IOSQE_IO_HARDLINK: u8 = 1 << 3;
+/// Force asynchronous issue.
+/// Linux >= 5.6
+pub const IOSQE_ASYNC: u8 = 1 << 4;
+/// Select a buffer from the named buffer group.
+/// Linux >= 5.7
+pub const IOSQE_BUFFER_SELECT: u8 = 1 << 5;
+/// Omit the completion entry when the request succeeds.
+/// Linux >= 5.17
+pub const IOSQE_CQE_SKIP_SUCCESS: u8 = 1 << 6;
+
+/// Completion selected a provided buffer.
+/// Linux >= 5.7
+pub const IORING_CQE_F_BUFFER: u32 = 1 << 0;
+/// The request will produce further completions.
+/// Linux >= 5.13
+pub const IORING_CQE_F_MORE: u32 = 1 << 1;
+/// A receive completed while the socket still had unread data.
+/// Linux >= 5.19
+pub const IORING_CQE_F_SOCK_NONEMPTY: u32 = 1 << 2;
+/// Completion is a zero-copy notification.
+/// Linux >= 6.0
+pub const IORING_CQE_F_NOTIF: u32 = 1 << 3;
+/// The selected provided buffer will receive further completions.
+/// Linux >= 6.12
+pub const IORING_CQE_F_BUF_MORE: u32 = 1 << 4;
+/// Ignore this completion slot because it only pads a mixed-size wrap.
+/// Linux >= 6.18
+pub const IORING_CQE_F_SKIP: u32 = 1 << 5;
+/// This completion consumes two ordinary completion slots.
+/// Linux >= 6.18
+pub const IORING_CQE_F_32: u32 = 1 << 15;
+/// Shift of the buffer identifier when [`IORING_CQE_F_BUFFER`] is set.
+/// Linux >= 5.7
+pub const IORING_CQE_BUFFER_SHIFT: u32 = 16;
+
+/// Bit position of [`IORING_CQE_F_TSTAMP_HW`] in a transmit timestamp completion.
+/// Linux >= 6.17
+pub const IORING_TIMESTAMP_HW_SHIFT: u32 = 16;
+/// Shift of the timestamp type in a transmit timestamp completion.
+/// Linux >= 6.17
+pub const IORING_TIMESTAMP_TYPE_SHIFT: u32 = IORING_TIMESTAMP_HW_SHIFT + 1;
+/// The transmit timestamp reported by `SOCKET_URING_OP_TX_TIMESTAMP`
+/// was generated by the hardware.
+/// Linux >= 6.17
+pub const IORING_CQE_F_TSTAMP_HW: u32 = 1 << IORING_TIMESTAMP_HW_SHIFT;
+
+/// Registered wait object uses its timeout field.
+/// Linux >= 6.13
+pub const IORING_REG_WAIT_TS: u32 = 1 << 0;
+
+/// No operation.
+/// Linux >= 5.1
+pub const IORING_OP_NOP: u8 = 0;
+/// Vectored read.
+/// Linux >= 5.1
+pub const IORING_OP_READV: u8 = 1;
+/// Vectored write.
+/// Linux >= 5.1
+pub const IORING_OP_WRITEV: u8 = 2;
+/// Synchronize file contents.
+/// Linux >= 5.1
+pub const IORING_OP_FSYNC: u8 = 3;
+/// Read into a registered buffer.
+/// Linux >= 5.1
+pub const IORING_OP_READ_FIXED: u8 = 4;
+/// Write from a registered buffer.
+/// Linux >= 5.1
+pub const IORING_OP_WRITE_FIXED: u8 = 5;
+/// Add a poll request.
+/// Linux >= 5.1
+pub const IORING_OP_POLL_ADD: u8 = 6;
+/// Remove or update a poll request.
+/// Linux >= 5.1
+pub const IORING_OP_POLL_REMOVE: u8 = 7;
+/// Synchronize a file range.
+/// Linux >= 5.2
+pub const IORING_OP_SYNC_FILE_RANGE: u8 = 8;
+/// Send a message through a socket.
+/// Linux >= 5.3
+pub const IORING_OP_SENDMSG: u8 = 9;
+/// Receive a message from a socket.
+/// Linux >= 5.3
+pub const IORING_OP_RECVMSG: u8 = 10;
+/// Complete after a timeout.
+/// Linux >= 5.4
+pub const IORING_OP_TIMEOUT: u8 = 11;
+/// Remove or update a timeout.
+/// Linux >= 5.5
+pub const IORING_OP_TIMEOUT_REMOVE: u8 = 12;
+/// Accept a socket connection.
+/// Linux >= 5.5
+pub const IORING_OP_ACCEPT: u8 = 13;
+/// Cancel an asynchronous request.
+/// Linux >= 5.5
+pub const IORING_OP_ASYNC_CANCEL: u8 = 14;
+/// Bound a linked request by a timeout.
+/// Linux >= 5.5
+pub const IORING_OP_LINK_TIMEOUT: u8 = 15;
+/// Connect a socket.
+/// Linux >= 5.5
+pub const IORING_OP_CONNECT: u8 = 16;
+/// Allocate or deallocate a file range.
+/// Linux >= 5.6
+pub const IORING_OP_FALLOCATE: u8 = 17;
+/// Open a path relative to a directory descriptor.
+/// Linux >= 5.6
+pub const IORING_OP_OPENAT: u8 = 18;
+/// Close a file descriptor.
+/// Linux >= 5.6
+pub const IORING_OP_CLOSE: u8 = 19;
+/// Update the registered-file table.
+/// Linux >= 5.6
+pub const IORING_OP_FILES_UPDATE: u8 = 20;
+/// Read extended file status.
+/// Linux >= 5.6
+pub const IORING_OP_STATX: u8 = 21;
+/// Read from a file or socket.
+/// Linux >= 5.6
+pub const IORING_OP_READ: u8 = 22;
+/// Write to a file or socket.
+/// Linux >= 5.6
+pub const IORING_OP_WRITE: u8 = 23;
+/// Advise Linux about file access.
+/// Linux >= 5.6
+pub const IORING_OP_FADVISE: u8 = 24;
+/// Advise Linux about memory access.
+/// Linux >= 5.6
+pub const IORING_OP_MADVISE: u8 = 25;
+/// Send bytes through a socket.
+/// Linux >= 5.6
+pub const IORING_OP_SEND: u8 = 26;
+/// Receive bytes from a socket.
+/// Linux >= 5.6
+pub const IORING_OP_RECV: u8 = 27;
+/// Open a path with an extensible argument object.
+/// Linux >= 5.6
+pub const IORING_OP_OPENAT2: u8 = 28;
+/// Modify an epoll interest list.
+/// Linux >= 5.6
+pub const IORING_OP_EPOLL_CTL: u8 = 29;
+/// Splice bytes between descriptors.
+/// Linux >= 5.7
+pub const IORING_OP_SPLICE: u8 = 30;
+/// Register provided buffers for selection.
+/// Linux >= 5.7
+pub const IORING_OP_PROVIDE_BUFFERS: u8 = 31;
+/// Remove provided buffers.
+/// Linux >= 5.7
+pub const IORING_OP_REMOVE_BUFFERS: u8 = 32;
+/// Tee pipe contents.
+/// Linux >= 5.8
+pub const IORING_OP_TEE: u8 = 33;
+/// Shut down a socket.
+/// Linux >= 5.11
+pub const IORING_OP_SHUTDOWN: u8 = 34;
+/// Rename a path relative to directory descriptors.
+/// Linux >= 5.11
+pub const IORING_OP_RENAMEAT: u8 = 35;
+/// Unlink a path relative to a directory descriptor.
+/// Linux >= 5.11
+pub const IORING_OP_UNLINKAT: u8 = 36;
+/// Create a directory relative to a directory descriptor.
+/// Linux >= 5.15
+pub const IORING_OP_MKDIRAT: u8 = 37;
+/// Create a symbolic link relative to a directory descriptor.
+/// Linux >= 5.15
+pub const IORING_OP_SYMLINKAT: u8 = 38;
+/// Create a hard link relative to directory descriptors.
+/// Linux >= 5.15
+pub const IORING_OP_LINKAT: u8 = 39;
+/// Send a message to an io_uring instance.
+/// Linux >= 5.18
+pub const IORING_OP_MSG_RING: u8 = 40;
+/// Set an extended attribute through a descriptor.
+/// Linux >= 5.19
+pub const IORING_OP_FSETXATTR: u8 = 41;
+/// Set an extended attribute through a path.
+/// Linux >= 5.19
+pub const IORING_OP_SETXATTR: u8 = 42;
+/// Read an extended attribute through a descriptor.
+/// Linux >= 5.19
+pub const IORING_OP_FGETXATTR: u8 = 43;
+/// Read an extended attribute through a path.
+/// Linux >= 5.19
+pub const IORING_OP_GETXATTR: u8 = 44;
+/// Create a socket.
+/// Linux >= 5.19
+pub const IORING_OP_SOCKET: u8 = 45;
+/// Issue a device-specific io_uring command.
+/// Linux >= 5.19
+pub const IORING_OP_URING_CMD: u8 = 46;
+/// Send bytes with zero-copy notification.
+/// Linux >= 6.0
+pub const IORING_OP_SEND_ZC: u8 = 47;
+/// Send a message with zero-copy notification.
+/// Linux >= 6.1
+pub const IORING_OP_SENDMSG_ZC: u8 = 48;
+/// Issue a multishot read.
+/// Linux >= 6.7
+pub const IORING_OP_READ_MULTISHOT: u8 = 49;
+/// Wait for process state changes.
+/// Linux >= 6.7
+pub const IORING_OP_WAITID: u8 = 50;
+/// Wait on a futex.
+/// Linux >= 6.7
+pub const IORING_OP_FUTEX_WAIT: u8 = 51;
+/// Wake futex waiters.
+/// Linux >= 6.7
+pub const IORING_OP_FUTEX_WAKE: u8 = 52;
+/// Wait on a vector of futexes.
+/// Linux >= 6.7
+pub const IORING_OP_FUTEX_WAITV: u8 = 53;
+/// Install a registered direct descriptor into the descriptor table.
+/// Linux >= 6.8
+pub const IORING_OP_FIXED_FD_INSTALL: u8 = 54;
+/// Truncate a file.
+/// Linux >= 6.9
+pub const IORING_OP_FTRUNCATE: u8 = 55;
+/// Bind a socket address.
+/// Linux >= 6.11
+pub const IORING_OP_BIND: u8 = 56;
+/// Begin listening on a socket.
+/// Linux >= 6.11
+pub const IORING_OP_LISTEN: u8 = 57;
+/// Receive bytes through the zero-copy receive interface.
+/// Linux >= 6.15
+pub const IORING_OP_RECV_ZC: u8 = 58;
+/// Wait for epoll events.
+/// Linux >= 6.15
+pub const IORING_OP_EPOLL_WAIT: u8 = 59;
+/// Vectored read into ranges of one registered data buffer.
+/// The iovec array itself is ordinary submission input.
+/// Linux >= 6.15
+pub const IORING_OP_READV_FIXED: u8 = 60;
+/// Vectored write from ranges of one registered data buffer.
+/// The iovec array itself is ordinary submission input.
+/// Linux >= 6.15
+pub const IORING_OP_WRITEV_FIXED: u8 = 61;
+/// Create a pipe.
+/// Linux >= 6.16
+pub const IORING_OP_PIPE: u8 = 62;
+/// 128-byte no-operation request.
+/// Linux >= 6.19
+pub const IORING_OP_NOP128: u8 = 63;
+/// 128-byte device-specific command.
+/// Linux >= 6.19
+pub const IORING_OP_URING_CMD128: u8 = 64;
+/// Exclusive upper bound for the operation codes in this header snapshot.
+/// This value (65) dates to Linux 6.19; the symbol existed earlier with
+/// smaller values. Probe the running kernel for supported operations.
+pub const IORING_OP_LAST: u8 = 65;
