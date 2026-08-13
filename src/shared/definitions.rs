@@ -1012,6 +1012,31 @@ pub const O_EMPTYPATH: i32 = 1 << 26;
 /// Linux >= 2.6.16
 pub const AT_FDCWD: i32 = -100;
 
+/// Seek relative to the start of a file.
+/// Linux >= 0.01
+pub const SEEK_SET: u32 = 0;
+
+/// Seek relative to the current file offset.
+/// Linux >= 0.01
+pub const SEEK_CUR: u32 = 1;
+
+/// Seek relative to the end of a file.
+/// Linux >= 0.01
+pub const SEEK_END: u32 = 2;
+
+/// Seek to the first byte of data at or after the supplied offset.
+/// Linux >= 3.1
+pub const SEEK_DATA: u32 = 3;
+
+/// Seek to the first hole at or after the supplied offset.
+/// Linux >= 3.1
+pub const SEEK_HOLE: u32 = 4;
+
+/// Largest value of `whence` recognized by Linux.
+/// An alias of [`SEEK_HOLE`].
+/// Linux >= 3.1
+pub const SEEK_MAX: u32 = SEEK_HOLE;
+
 // Socket types. The kernel keeps these definitions in include/linux/net.h,
 // which is not a UAPI header and so are never exported to user space.
 // Historically, libraries have simply defined these values themselves.

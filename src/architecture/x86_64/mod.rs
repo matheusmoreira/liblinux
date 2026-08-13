@@ -34,6 +34,9 @@ pub mod definitions {
     /// System call number for `close`.
     /// Linux >= 2.5.5
     pub const __NR_close: usize = 3;
+    /// System call number for `lseek`.
+    /// Linux >= 2.5.5
+    pub const __NR_lseek: usize = 8;
     /// System call number for `mmap`.
     /// Linux >= 2.5.5
     pub const __NR_mmap: usize = 9;
