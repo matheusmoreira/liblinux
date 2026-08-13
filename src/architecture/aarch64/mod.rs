@@ -53,6 +53,9 @@ pub mod definitions {
     /// System call number for `write`.
     /// Linux >= 3.7
     pub const __NR_write: usize = 64;
+    /// System call number for `fsync`.
+    /// Linux >= 3.7
+    pub const __NR_fsync: usize = 82;
     /// System call number for `exit_group`.
     /// Linux >= 3.7
     pub const __NR_exit_group: usize = 94;
@@ -152,6 +155,11 @@ pub mod definitions {
     /// Create an unnamed regular file in the selected directory's file system.
     /// Linux >= 3.11
     pub const O_TMPFILE: i32 = __O_TMPFILE | O_DIRECTORY;
+
+    /// System call number for `memfd_create`.
+    /// Linux >= 3.17
+    #[cfg(test)]
+    pub const __NR_memfd_create: usize = 279;
 
     pub use crate::shared::definitions::*;
 }

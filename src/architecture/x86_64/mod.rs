@@ -82,6 +82,9 @@ pub mod definitions {
     /// System call number for `getsockopt`.
     /// Linux >= 2.5.5
     pub const __NR_getsockopt: usize = 55;
+    /// System call number for `fsync`.
+    /// Linux >= 2.5.5
+    pub const __NR_fsync: usize = 74;
     /// System call number for `ftruncate`.
     /// Linux >= 2.5.5
     pub const __NR_ftruncate: usize = 77;
@@ -167,6 +170,11 @@ pub mod definitions {
     /// Create an unnamed regular file in the selected directory's file system.
     /// Linux >= 3.11
     pub const O_TMPFILE: i32 = __O_TMPFILE | O_DIRECTORY;
+
+    /// System call number for `memfd_create`.
+    /// Linux >= 3.17
+    #[cfg(test)]
+    pub const __NR_memfd_create: usize = 319;
 
     pub use crate::shared::definitions::*;
 }
