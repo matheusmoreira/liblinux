@@ -131,6 +131,9 @@ pub mod definitions {
     /// System call number for `renameat2`.
     /// Linux >= 3.15
     pub const __NR_renameat2: usize = 316;
+    /// System call number for `getrandom`.
+    /// Linux >= 3.17
+    pub const __NR_getrandom: usize = 318;
     /// System call number for `io_uring_setup`.
     /// Linux >= 5.1
     pub const __NR_io_uring_setup: usize = 425;

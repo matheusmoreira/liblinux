@@ -1079,6 +1079,24 @@ pub const SEEK_HOLE: u32 = 4;
 /// Linux >= 3.1
 pub const SEEK_MAX: u32 = SEEK_HOLE;
 
+/// Allow [`getrandom`](crate::system_calls::getrandom)
+/// to return bytes before the random number generator
+/// has initialized. Incompatible with [`GRND_RANDOM`].
+/// Linux >= 5.6
+pub const GRND_INSECURE: u32 = 0x0004;
+
+/// Legacy [`getrandom`](crate::system_calls::getrandom)
+/// flag. Has no effect on the source of random bytes.
+/// Incompatible with [`GRND_INSECURE`].
+/// Linux >= 3.17
+pub const GRND_RANDOM: u32 = 0x0002;
+
+/// Make [`getrandom`](crate::system_calls::getrandom)
+/// return [`-EAGAIN`](crate::Errno::EAGAIN) instead of
+/// waiting for the random number generator to initialize.
+/// Linux >= 3.17
+pub const GRND_NONBLOCK: u32 = 0x0001;
+
 // Socket types. The kernel keeps these definitions in include/linux/net.h,
 // which is not a UAPI header and so are never exported to user space.
 // Historically, libraries have simply defined these values themselves.

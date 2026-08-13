@@ -18,6 +18,7 @@ system_calls! {
     epoll_pwait2,
     exit_group,
     fsync,
+    getrandom,
     getsockopt,
     io_uring_enter,
     io_uring_register,
