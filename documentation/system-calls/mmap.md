@@ -171,7 +171,7 @@ those bytes. They can remain in the page cache after the
 `descriptor` is closed and the mapping is removed, and a
 later mapping can observe them even though they never
 became file data. Calling `msync` before unmapping can
-prevent later observation on some filesystems, but not
+prevent later observation on some file systems, but not
 on tmpfs.
 
 File-backed mappings can also update inode timestamps.
@@ -179,7 +179,7 @@ Generic page cache mapping setup runs the file access
 time update path. When a shared file page is write faulted,
 the generic file mapping path runs the modification and
 status change time update before making the page writable.
-Filesystem timestamp policy and custom mapping operations
+File system timestamp policy and custom mapping operations
 can change whether and when these updates become visible.
 
 Files and devices can define more specific
@@ -325,9 +325,9 @@ A pending `SIGKILL` can interrupt the memory map lock wait and return
 userspace observes this result.
 
 Address selection can invoke architecture-specific placement logic.
-Mapping setup can invoke filesystem and device operations.
+Mapping setup can invoke file system and device operations.
 
-Linux security modules, filesystem operations, device operations, hugetlb,
+Linux security modules, file system operations, device operations, hugetlb,
 memory policy, resource limits, and userfaultfd can interpose on this path
 and can return additional errors.
 
@@ -521,7 +521,7 @@ to a private copy. A writable shared mapping also requires write access.
 An append-only file that is open for writing cannot be mapped shared.
 
 Linux can reuse an existing compatible direct region, including one created
-for another task. Filesystems and device drivers can define more specific
+for another task. File systems and device drivers can define more specific
 mapping behavior and errors. A successful file mapping retains its file
 references, so closing the supplied `descriptor` does not remove it.
 
@@ -534,7 +534,7 @@ validation behavior described above.
 
 On success, Linux returns the VMA address. Anonymous and copied mappings
 already have backing memory. Direct mappings refer to storage supplied
-by a file, filesystem, or device. The MMU lazy fault model does not apply.
+by a file, file system, or device. The MMU lazy fault model does not apply.
 
 NOMMU Linux does not provide `fork`. `clone` must share the memory map.
 Mappings remain until an operation such as `munmap`, `mremap`, or `execve`
@@ -613,7 +613,7 @@ Generic NOMMU errors include:
    Pending `SIGKILL` interrupts the killable wait for the memory map write
    lock. The task normally terminates before userspace observes this result.
 
-Filesystems, devices, security modules, and architecture code
+File systems, devices, security modules, and architecture code
 can return additional errors.
 
 # Safety

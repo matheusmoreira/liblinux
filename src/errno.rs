@@ -392,7 +392,7 @@ impl Errno {
     /// Structure needs cleaning
     pub const EUCLEAN: Errno = Errno::from_number(definitions::EUCLEAN);
 
-    /// Filesystem is corrupted
+    /// File system is corrupted
     pub const EFSCORRUPTED: Errno = Errno::from_number(definitions::EFSCORRUPTED);
 
     /// Not a XENIX named type file
